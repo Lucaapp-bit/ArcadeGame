@@ -69,6 +69,8 @@ const ITEMS = [
     t: "La maglia della Juve! Ansia giù e petto in fuori: \"30 scudetti sul campo!\"" },
   { id: 'fiori', n: 'Fiori di Sanremo', k: 'pill', z: [2, 2, 0], pts: 30, a: -16, d: 0.3,
     t: "Fiori di Sanremo: a Sanremo nemmeno il ginocchio fa male. Per cinque minuti." },
+  { id: 'bibbia', n: 'La Bibbia', k: 'pill', z: [0, 2, 2], pts: 50, a: -22, d: 0.4,
+    t: "La Bibbia! Ti penti di tutte le bestemmie e ti avvicini a Gesù. Martino piange di gioia." },
 ];
 
 // ───────────────────────── icone ─────────────────────────
@@ -249,6 +251,12 @@ function drawIcon(c, id, x, y, s) {
       const cl = ['#ff5a8a', '#ffd24d', '#ff8fe6', '#ff7a4a', '#fff'];
       [[-18, 26], [0, 34], [18, 24], [-8, 18], [10, 16]].forEach(([dx, h], i) => { const fy = 40 - h - 14; c.fillStyle = cl[i]; for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; c.beginPath(); c.arc(dx + Math.cos(a) * 6, fy + Math.sin(a) * 6, 5, 0, TAU); c.fill(); } c.fillStyle = '#f2c230'; c.beginPath(); c.arc(dx, fy, 3.5, 0, TAU); c.fill(); });
       c.fillStyle = '#f6efd8'; c.beginPath(); c.moveTo(-14, 26); c.lineTo(14, 26); c.lineTo(8, 46); c.lineTo(-8, 46); c.closePath(); c.fill(); break;
+    case 'bibbia':
+      c.fillStyle = '#1a1a1f'; rr2(c, -24, -34, 48, 68, 4);
+      c.fillStyle = '#3a2a1a'; c.fillRect(-24, -34, 7, 68);
+      c.strokeStyle = '#f2c230'; c.lineWidth = 2; c.strokeRect(-12, -26, 30, 52);
+      c.fillStyle = '#f2c230'; c.fillRect(1, -20, 4, 28); c.fillRect(-6, -13, 18, 4);
+      c.font = 'bold 6px sans-serif'; c.textAlign = 'center'; c.fillText('BIBBIA', 3, 20); break;
     default:
       c.fillStyle = '#888'; c.font = 'bold 40px sans-serif'; c.textAlign = 'center'; c.fillText('?', 0, 14);
   }

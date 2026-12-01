@@ -181,7 +181,7 @@ const PEOPLE = {
     lines: ['Timbrato. Si va a casa.', 'Pausa caffè: tre ore.', 'Io e Martino reggiamo l\'Italia.', 'Leo, le tasse le paghi tu?'] },
   tommyv: { n: 'Tommy V', hello: 'Tommy V... aiuto.', sorry: 'Ai miei tempi si pescava meglio.',
     lines: ['Vincere e vinceremo!', 'Boia chi molla!', 'Qui ci vuole ordine, Leo!', 'Quando c\'era LVI si stava meglio!', 'Vannacci salverà l\'Italia: fuori i comunisti dal mio paese!'] },
-  donati: { n: 'Donati', hello: 'Donati. Ovviamente.', sorry: 'Juventino! Ahahah!',
+  donati: { n: 'Donati', hello: 'Donati. Ovviamente.', sorry: 'Leo, hai montato i piedi al contrario!',
     lines: ['Calciopoli, Leo. Calciopoli.', 'Zio, sono più bello di te!', 'Leo, hai montato i piedi al contrario: prova col golf!'] },
 };
 const PEOPLE_IDS = ['martino', 'lucone', 'tommyv', 'donati'];
@@ -189,7 +189,7 @@ const FORT = {
   pos: [
     'Il PD ha superato Fratelli d\'Italia!', 'È agosto: vai al mare a Sanremo!', 'Donati ha perso il derby. Bro.',
     'Oggi il ginocchio non fa male!', 'Tommy V è bloccato in tangenziale.', '30 scudetti sul campo!',
-    'Nesh ti lascia il suo gatto Gordo: lo devi nutrire per il weekend.', 'Martino ha chiesto scusa. (Sta sognando.)', 'Il medico dice: sei sanissimo!', 'Biden rivince le elezioni USA: la democrazia è salva!', 'Suoni al Barrios e i tuoi amici non inventano palle per balzarti.', 'Stiamo FORMANDO l\'Italia!', 'La Bibbia: ti penti di tutte le bestemmie e ti avvicini a Gesù. Martino piange di gioia.',
+    'Nesh ti lascia il suo gatto Gordo: lo devi nutrire per il weekend.', 'Martino ha chiesto scusa. (Sta sognando.)', 'Il medico dice: sei sanissimo!', 'Biden rivince le elezioni USA: la democrazia è salva!', 'Suoni al Barrios e i tuoi amici non inventano palle per balzarti.', 'Stiamo FORMANDO l\'Italia!',
   ],
   neg: [],
 };
@@ -203,12 +203,14 @@ const NEG = {
 };
 const pickL = L => L[Math.floor(Math.random() * L.length)];
 function rollFort() { return { pos: true, t: pickL(FORT.pos), a: -4, p: 60 }; }
-function setEvent(e) { e.life = 3.2; e.max = 3.2; G.event = e; G.ansia = Math.max(0, G.ansia + e.a); G.score = Math.max(0, G.score + e.p); }
+const readT = t => Math.max(2.6, 1.3 + t.length * 0.06);
+function say(t, o) { G.bubble = Object.assign({ t, life: readT(t) }, o || {}); G.mut = Math.max(G.mut, G.bubble.life + 3); }
+function setEvent(e) { e.life = e.max = Math.max(3.4, 1.5 + e.t.length * 0.06); G.event = e; G.ansia = Math.max(0, G.ansia + e.a); G.score = Math.max(0, G.score + e.p); }
 
 function startRun() {
   Object.assign(G, { mode: 'play', ph: 'idle', pt: 0, time: 0, score: 0, combo: 0, ansia: 8, tc: 0, power: 0, item: null, card: null, reel: null,
     parts: [], floats: [], ped: null, pedQ: ['tommyv'], event: null, nextPed: 12, nextKnee: rnd(15, 24), knee: 0, bubble: null, mut: rnd(5, 8), shake: 0, flash: 0, over: null, bx: LX + 100, by: SEA });
-  G.stats = { fish: 0, gag: 0, martino: 0, pills: 0, lost: 0, bestCombo: 0, dexNew: 0, bestFish: null, lastEnemy: null }; G.cameo = null; G.nextCameo = rnd(12, 18); G.phaseIdx = 0;
+  G.stats = { fish: 0, gag: 0, martino: 0, pills: 0, lost: 0, bestCombo: 0, dexNew: 0, bestFish: null, lastEnemy: null }; G.cameo = null; G.phaseMsg = null; G.nextCameo = rnd(12, 18); G.phaseIdx = 0;
   save.runs++; persist(); sfx.select();
 }
 const setPh = p => { G.ph = p; G.pt = 0; };
@@ -267,7 +269,7 @@ function loseLine(a, byPedalo, cause) {
   G.ansia += a; G.combo = 0; G.stats.lost++; sfx.lose(); vib(120);
   const cz = byPedalo && G.ped ? G.ped.who : cause || 'reel'; G.stats.lastEnemy = byPedalo && G.ped ? PEOPLE[G.ped.who].n : G.stats.lastEnemy;
   setEvent({ pos: false, t: pickL(NEG[cz].length ? NEG[cz] : NEG.reel), a: 5, p: -40 });
-  floater(G.bx, SEA - 20, byPedalo ? (G.ped ? PEOPLE[G.ped.who].n : 'Martino') + ' ti ha tranciato la lenza!' : G.lostMsg, '#ff8a7a', 18);
+  if (!byPedalo) floater(G.bx, SEA - 20, G.lostMsg, '#ff8a7a', 18);
   if (byPedalo && G.ped) G.ped.say = PEOPLE[G.ped.who].sorry;
   puff(G.bx, SEA, 10, '#dff6ff', 160, 0.6, 2.4); G.cut = 1; setPh('lost');
 }
@@ -317,32 +319,33 @@ function updateEvents(dt) {
   G.nextKnee -= dt;
   if (G.nextKnee <= 0 && ['charge', 'wait', 'bite', 'reel'].includes(G.ph)) {
     G.knee = 1.5; G.nextKnee = rnd(24, 42); G.ansia += 3; sfx.ahi(); vib([70, 40, 70]); G.shake = 6;
-    G.bubble = { t: 'AHI, IL GINOCCHIO!', life: 1.6, hot: true };
+    
   }
   if (G.knee > 0) G.knee -= dt;
   // pedalò di Martino
   G.nextPed -= dt;
-  if (G.nextPed <= 0 && !G.ped) {
+  if (G.nextPed <= 0 && !G.ped && !G.cameo && !G.bubble) {
     if (!G.pedQ.length) G.pedQ = PEOPLE_IDS.slice().sort(() => Math.random() - 0.5);
     const who = G.pedQ.shift(), P = PEOPLE[who], ls = P.lines.slice().sort(() => Math.random() - 0.5);
-    G.ped = { x: W + 90, who, say: ls[0], say2: ls[1] };
+    G.ped = { x: W + 90, who, say: ls[0], say2: ls[1], wait: 3 };
     G.nextPed = rnd(24, 36); G.ansia += 2; sfx.horn();
-    G.bubble = { t: P.hello, life: 2.4 };
+    say(P.hello, { life: 2.8 });
   }
-  if (G.ped) { G.ped.x -= 88 * dt; if (G.ped.x < 420 && G.ped.say2) { G.ped.say = G.ped.say2; G.ped.say2 = null; } if (G.ped.x < -110) G.ped = null; }
+  if (G.ped) { G.ped.wait -= dt; G.ped.x -= 88 * dt; if (G.ped.x < 420 && G.ped.say2) { G.ped.say = G.ped.say2; G.ped.say2 = null; } if (G.ped.x < -110) G.ped = null; }
   G.nextCameo -= dt;
-  if (G.nextCameo <= 0 && !G.cameo) {
+  if (G.nextCameo <= 0 && !G.cameo && !G.ped && !G.bubble) {
     const who = PEOPLE_IDS[Math.floor(Math.random() * 4)], P = PEOPLE[who];
-    G.cameo = { who, life: 6.5, say: who === 'martino' ? 'DRIN! Timbrato. Ora si va a casa.' : who === 'lucone' ? 'Zzz... pausa caffè... Zzz...' : who === 'tommyv' ? P.lines[Math.floor(Math.random() * 2)] : 'Juventino! Ahahah! Forza Inter!' };
+    G.cameo = { who, life: 7, say: who === 'martino' ? 'DRIN! Timbrato. Ora si va a casa.' : who === 'lucone' ? 'Zzz... pausa caffè... Zzz...' : who === 'tommyv' ? P.lines[Math.floor(Math.random() * 2)] : 'Zio, sono più bello di te!' };
     G.nextCameo = rnd(16, 26); G.ansia += who === 'lucone' ? 0 : 2; sfx.horn();
   }
   if (G.cameo) { G.cameo.life -= dt; if (G.cameo.life <= 0) G.cameo = null; }
   // borbottii
+  if (G.phaseMsg && !G.bubble && !G.ped && !G.cameo) { say(G.phaseMsg); G.phaseMsg = null; }
   if (G.bubble) { G.bubble.life -= dt; if (G.bubble.life <= 0) G.bubble = null; }
   G.mut -= dt;
-  if (G.mut <= 0 && !G.bubble) {
+  if (G.mut <= 0 && !G.bubble && !G.ped && !G.cameo && !G.event) {
     const r = Math.random(), set = r < 0.22 ? RAP : r < 0.6 ? MUTTER.sig : G.ansia < 35 ? MUTTER.lo : G.ansia < 70 ? MUTTER.mid : MUTTER.hi;
-    G.bubble = { t: set[Math.floor(Math.random() * set.length)], life: set === RAP ? 4.6 : 2.6 }; G.mut = rnd(5, 8);
+    say(set[Math.floor(Math.random() * set.length)]); G.mut = Math.max(G.mut, rnd(6, 9));
   }
 }
 
@@ -350,7 +353,7 @@ function updatePlay(dt) {
   G.pt += dt;
   if (G.event) { G.event.life -= dt; if (G.event.life <= 0) G.event = null; }
   if (G.ph !== 'reveal') {
-    G.time += dt; { const pi = Math.floor((G.time % (PH_LEN * 3)) / PH_LEN); if (pi !== G.phaseIdx) { G.phaseIdx = pi; G.bubble = { t: PHASES[pi].msg, life: 4.2 }; floater(W / 2, 96, PHASES[pi].n, '#ffd24d', 30); } }
+    G.time += dt; { const pi = Math.floor((G.time % (PH_LEN * 3)) / PH_LEN); if (pi !== G.phaseIdx) { G.phaseIdx = pi; G.phaseMsg = PHASES[pi].msg; floater(W / 2, 96, PHASES[pi].n, '#ffd24d', 30); } }
     G.ansia += (0.5 + Math.min(0.9, G.time / 240 * 0.9)) * dt;
     updateEvents(dt);
   }
@@ -707,7 +710,7 @@ function drawPedalo(p) {
   ctx.save(); ctx.translate(px, 0); drawPerson(w); ctx.restore();
   { const nm = PEOPLE[w].n.toUpperCase(), tw = nm.length * 7.6 + 16; ctx.fillStyle = '#c4382f'; const ny = w === 'lucone' ? -92 : w === 'martino' ? -78 : -82; rr(ctx, px - tw / 2, ny, tw, 17, 8); ctx.fill(); txt(nm, px, ny + 9, 11, '#fff', 'center'); }
   ctx.restore();
-  bubble(x + 8, y - 106, p.say, { size: 13 * uk(), w: 160 * uk() });
+  if (!(p.wait > 0)) bubble(x + 8, y - 106, p.say, { size: 13 * uk(), w: 160 * uk() });
 }
 function drawLineAndBobber(rp) {
   const ph = G.ph;
@@ -906,7 +909,7 @@ function drawOver() {
   ctx.restore();
   if (G.overT > 0.9) { button(BTN.over[0], 'RIPROVA', true); button(BTN.over[1], 'PESCADEX'); }
 }
-function dexRect(i) { const col = i % 7, row = Math.floor(i / 7); return { x: 22 + col * 132, y: 70 + row * 82, w: 124, h: 74 }; }
+function dexRect(i) { const col = i % 7, row = Math.floor(i / 7); return { x: 22 + col * 132, y: 70 + row * 67, w: 124, h: 63 }; }
 function drawProfiles() {
   drawSky(); drawSea(); dim(); ctx.fillStyle = 'rgba(8,14,40,0.82)'; ctx.fillRect(0, 0, W, H);
   txt('CHI GIOCA?', W / 2, 52, 40, '#ffd24d', 'center', 1, '#4a1a0a');
@@ -926,8 +929,8 @@ function drawDex() {
     const r = dexRect(i), got = !!save.dex[it.id], sel = G.sel === i;
     ctx.fillStyle = got ? '#fbf3de' : 'rgba(255,255,255,0.08)'; rr(ctx, r.x, r.y, r.w, r.h, 10); ctx.fill();
     ctx.lineWidth = sel ? 4 : 2; ctx.strokeStyle = sel ? '#ffd24d' : got ? '#7a5a2c' : 'rgba(255,255,255,0.2)'; ctx.stroke();
-    if (got) { ctx.save(); ctx.beginPath(); rr(ctx, r.x, r.y, r.w, r.h, 10); ctx.clip(); drawIcon(ctx, it.id, r.x + r.w / 2, r.y + 30, 0.44); ctx.restore(); txt(it.n, r.x + r.w / 2, r.y + 63, it.n.length > 15 ? 9.5 : 11, '#3a2410', 'center'); txt('x' + save.dex[it.id], r.x + r.w - 8, r.y + 12, 11, '#8a5a1c', 'right'); }
-    else txt('?', r.x + r.w / 2, r.y + 37, 38, 'rgba(255,255,255,0.25)', 'center');
+    if (got) { ctx.save(); ctx.beginPath(); rr(ctx, r.x, r.y, r.w, r.h, 10); ctx.clip(); drawIcon(ctx, it.id, r.x + r.w / 2, r.y + 24, 0.38); ctx.restore(); txt(it.n, r.x + r.w / 2, r.y + 52, it.n.length > 15 ? 9.5 : 11, '#3a2410', 'center'); txt('x' + save.dex[it.id], r.x + r.w - 8, r.y + 12, 11, '#8a5a1c', 'right'); }
+    else txt('?', r.x + r.w / 2, r.y + 33, 34, 'rgba(255,255,255,0.25)', 'center');
   });
   const it = ITEMS[G.sel] || ITEMS[0], got = !!save.dex[it.id];
   ctx.fillStyle = 'rgba(255,255,255,0.1)'; rr(ctx, 34, 408, W - 68, 76, 12); ctx.fill();
