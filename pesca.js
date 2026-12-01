@@ -195,7 +195,7 @@ const FORT = {
 };
 const NEG = {
   late: ['Distratto: guardavi il neo sospetto sul braccio.', 'Hai letto il gruppo: Donati parlava di Juve. Il pesce intanto è andato.', 'Mentre eri distratto, il ginocchio ha chiesto aiuto.'],
-  reel: ['Il ginocchio ha ceduto sul più bello.', 'Ti si è addormentato il braccio: sospetto infarto.', 'Niente calcetto il lunedì: il ginocchio ti fa male.', 'Il tuo piede-ferro-da-stiro sbaglia il rigore.', 'Weekend lungo a Milano: paghi lo spritz 15 euro.', 'Serata con la Gordons: spesi 150 euro per una cena pacco.', 'Matrimonio Gordons in Sudafrica: ti partono 1500 euro.'],
+  reel: ['Il ginocchio ha ceduto sul più bello.', 'Ti si è addormentato il braccio: sospetto infarto.', 'Niente calcetto il lunedì: il ginocchio ti fa male.', 'Il tuo piede-ferro-da-stiro sbaglia il rigore.', 'Weekend lungo a Milano: paghi lo spritz 15 euro.', 'Serata con la Gordons: spesi 150 euro per una cena pacco.', 'Matrimonio Gordons in Sudafrica: ti partono 1500 euro.', 'Hai intasato la chat per l\'ennesima volta: i Gordons ti maledicono.'],
   martino: ['Martino timbra e va a casa: il caffè lo paghi tu.', 'Paghi più tasse per mantenere Lucone e Martino.', 'Martino ha tagliato la lenza ed è già fuori orario: non risponde.'],
   lucone: ['Lucone ti sorpassa in coda. Con il cartellino.', 'Lucone è in pausa caffè dal 2019. La tua lenza no.', 'Paghi più tasse per mantenere Lucone e Martino.'],
   tommyv: [],
