@@ -184,6 +184,9 @@ const PEOPLE = {
   donati: { n: 'Donati', hello: 'Donati. Ovviamente.', sorry: 'Leo, hai montato i piedi al contrario!',
     lines: ['Calciopoli, Leo. Calciopoli.', 'Zio, sono più bello di te!', 'Leo, hai montato i piedi al contrario: prova col golf!'] },
 };
+PEOPLE.boss = { n: 'Gennaro \'o Boss', hello: 'Uè guagliò! \'O Boss è arrivato!', sorry: '', lines: [],
+  script: ['Uè, guagliò! Io songo Gennaro, e Napule è \'a città cchiù bella d\'o munno!', 'Sanremo? E che mare è? Nuje tenimmo \'o golfo cchiù bello \'e tutt\' \'o munno: Napule!', '\'O ginocchio? Te curo cu \'na pizza. Mo piglia \'o tonno mio, si ce riesci!'],
+  fight: 'Mo tocca a te, guagliò! Piglia \'o tonno \'e Napule!', win: 'Mamma mia, che mane! Ma Napule resta \'a città cchiù bella d\'o munno!', lose: 'Ahahah! Vattenne a Milano, addò \'o spritz costa 15 euro! Napule è meglio!', bored: 'Uè, staje durmenno? Io me ne vaco, Napule m\'aspetta!' };
 const PEOPLE_IDS = ['martino', 'lucone', 'tommyv', 'donati'];
 const FORT = {
   pos: [
@@ -199,6 +202,7 @@ const NEG = {
   martino: ['Martino timbra e va a casa: il caffè lo paghi tu.', 'Paghi più tasse per mantenere Lucone e Martino.', 'Martino ha tagliato la lenza ed è già fuori orario: non risponde.'],
   lucone: ['Lucone ti sorpassa in coda. Con il cartellino.', 'Lucone è in pausa caffè dal 2019. La tua lenza no.', 'Paghi più tasse per mantenere Lucone e Martino.'],
   tommyv: [],
+  boss: ['Gennaro ti sfotte in napoletano: Napoli è la città più bella del mondo.', 'Il Boss ride: a Napoli la pizza costa 5 euro, a Milano lo spritz 15.'],
   donati: ['La Juve ha perso anche questo weekend: sfottò a raffica di Donati.', 'Donati canta il coro dell\'Inter a Sanremo.'],
 };
 const pickL = L => L[Math.floor(Math.random() * L.length)];
@@ -210,7 +214,7 @@ function setEvent(e) { e.life = e.max = Math.max(3.4, 1.5 + e.t.length * 0.06); 
 function startRun() {
   Object.assign(G, { mode: 'play', ph: 'idle', pt: 0, time: 0, score: 0, combo: 0, ansia: 8, tc: 0, power: 0, item: null, card: null, reel: null,
     parts: [], floats: [], ped: null, pedQ: ['tommyv'], event: null, nextPed: 12, nextKnee: rnd(15, 24), knee: 0, bubble: null, mut: rnd(5, 8), shake: 0, flash: 0, over: null, bx: LX + 100, by: SEA });
-  G.stats = { fish: 0, gag: 0, martino: 0, pills: 0, lost: 0, bestCombo: 0, dexNew: 0, bestFish: null, lastEnemy: null }; G.cameo = null; G.phaseMsg = null; G.nextCameo = rnd(12, 18); G.phaseIdx = 0;
+  G.stats = { fish: 0, gag: 0, martino: 0, pills: 0, lost: 0, bestCombo: 0, dexNew: 0, bestFish: null, lastEnemy: null }; G.cameo = null; G.phaseMsg = null; G.warn = false; G.warnT = 0; G.nextBoss = 100; G.nextCameo = rnd(12, 18); G.phaseIdx = 0;
   save.runs++; persist(); sfx.select();
 }
 const setPh = p => { G.ph = p; G.pt = 0; };
@@ -237,6 +241,7 @@ function doCast() {
   setPh('cast'); sfx.cast();
 }
 function pickItem(zone) {
+  if (G.ped && G.ped.boss && G.ped.fight && !G.ped.go) return ITEMS.find(i => i.id === 'tonnonapoli');
   const g = 1 + Math.min(1.2, G.time / 150);
   const pi = Math.floor((G.time % (PH_LEN * 3)) / PH_LEN), BOOST = [{ donati: 2, juve: 2 }, { polpo: 3, spada: 2, medusa: 2, termometro: 2 }, { sardina: 2, spigola: 2, cartellino: 2, martino: 2 }][pi];
   return wpick(ITEMS, it => it.z[zone] * (it.k === 'gag' ? g : 1) * (BOOST[it.id] || 1));
@@ -267,10 +272,12 @@ function updateReel(dt) {
 }
 function loseLine(a, byPedalo, cause) {
   G.ansia += a; G.combo = 0; G.stats.lost++; sfx.lose(); vib(120);
-  const cz = byPedalo && G.ped ? G.ped.who : cause || 'reel'; G.stats.lastEnemy = byPedalo && G.ped ? PEOPLE[G.ped.who].n : G.stats.lastEnemy;
+  const bf = G.ped && G.ped.boss && G.ped.fight && !G.ped.go;
+  const cz = bf ? 'boss' : byPedalo && G.ped ? G.ped.who : cause || 'reel'; G.stats.lastEnemy = byPedalo && G.ped ? PEOPLE[G.ped.who].n : G.stats.lastEnemy;
   setEvent({ pos: false, t: pickL(NEG[cz].length ? NEG[cz] : NEG.reel), a: 5, p: -40 });
   if (!byPedalo) floater(G.bx, SEA - 20, G.lostMsg, '#ff8a7a', 18);
-  if (byPedalo && G.ped) G.ped.say = PEOPLE[G.ped.who].sorry;
+  if (bf) { G.ped.say = PEOPLE.boss.lose; G.ped.wait = 0; G.ped.go = true; }
+  else if (byPedalo && G.ped) G.ped.say = PEOPLE[G.ped.who].sorry;
   puff(G.bx, SEA, 10, '#dff6ff', 160, 0.6, 2.4); G.cut = 1; setPh('lost');
 }
 function catchItem() {
@@ -283,7 +290,8 @@ function catchItem() {
   G.stats.bestCombo = Math.max(G.stats.bestCombo, G.combo);
   save.bestCombo = Math.max(save.bestCombo, G.combo);
   if (first) { pts += 100; G.stats.dexNew++; }
-  G.score += pts; G.ansia = Math.max(0, G.ansia + (it.a > 0 ? it.a * 0.75 : it.a));
+  G.score += pts; G.ansia = Math.max(0, G.ansia + (it.a > 0 ? it.a * 0.75 : it.a * 1.3));
+  if (it.id === 'tonnonapoli' && G.ped && G.ped.boss) { G.ped.say = PEOPLE.boss.win; G.ped.wait = 0; G.ped.go = true; }
   G.card = { it, pts, first, combo: G.combo, done: false };
   if (dexCount() === ITEMS.length && !save.done) { save.done = true; G.card.done = true; }
   persist(); setPh('reveal'); G.shake = it.k === 'gag' ? 6 : 0; if (it.k === 'gag') G.flash = 0.15;
@@ -322,6 +330,12 @@ function updateEvents(dt) {
     
   }
   if (G.knee > 0) G.knee -= dt;
+  // boss napoletano
+  G.nextBoss -= dt;
+  if (G.nextBoss <= 0 && !G.ped && !G.cameo && !G.bubble && G.ph === 'idle') {
+    G.ped = { x: W + 90, who: 'boss', boss: true, stop: 700, wait: 3, say: '', t: 0, fightT: 0 };
+    G.nextBoss = 110; G.nextPed = Math.max(G.nextPed, 14); G.ansia += 2; sfx.horn(); say(PEOPLE.boss.hello, { life: 2.8 });
+  }
   // pedalò di Martino
   G.nextPed -= dt;
   if (G.nextPed <= 0 && !G.ped && !G.cameo && !G.bubble) {
@@ -331,6 +345,13 @@ function updateEvents(dt) {
     G.nextPed = rnd(24, 36); G.ansia += 2; sfx.horn();
     say(P.hello, { life: 2.8 });
   }
+  if (G.ped && G.ped.boss) {
+    const B = G.ped, P = PEOPLE.boss; B.wait -= dt;
+    if (B.go || B.x > B.stop) B.x -= 88 * dt;
+    else if (!B.fight) { B.t += dt; const i = Math.floor(B.t / 4.2); if (i >= P.script.length) { B.fight = true; B.say = P.fight; } else B.say = P.script[i]; }
+    else { B.fightT += dt; if (B.fightT > 45) { B.say = P.bored; B.go = true; } }
+    if (B.x < -110) G.ped = null;
+  } else
   if (G.ped) { G.ped.wait -= dt; G.ped.x -= 88 * dt; if (G.ped.x < 420 && G.ped.say2) { G.ped.say = G.ped.say2; G.ped.say2 = null; } if (G.ped.x < -110) G.ped = null; }
   G.nextCameo -= dt;
   if (G.nextCameo <= 0 && !G.cameo && !G.ped && !G.bubble) {
@@ -354,7 +375,10 @@ function updatePlay(dt) {
   if (G.event) { G.event.life -= dt; if (G.event.life <= 0) G.event = null; }
   if (G.ph !== 'reveal') {
     G.time += dt; { const pi = Math.floor((G.time % (PH_LEN * 3)) / PH_LEN); if (pi !== G.phaseIdx) { G.phaseIdx = pi; G.phaseMsg = PHASES[pi].msg; floater(W / 2, 96, PHASES[pi].n, '#ffd24d', 30); } }
-    G.ansia += (0.5 + Math.min(0.9, G.time / 240 * 0.9)) * dt;
+    G.ansia += (0.45 + Math.min(0.8, G.time / 240 * 0.8)) * dt;
+    if (G.ansia >= 80 && !G.warn) { G.warn = true; G.warnT = 3; sfx.horn(); vib([60, 40, 60]); }
+    if (G.ansia < 68) G.warn = false;
+    if (G.warnT > 0) G.warnT -= dt;
     updateEvents(dt);
   }
   switch (G.ph) {
@@ -381,7 +405,7 @@ function updatePlay(dt) {
     default: break;
   }
   // pedalò che trancia la lenza
-  if (G.ped && ['wait', 'bite', 'reel'].includes(G.ph) && Math.abs(G.ped.x - G.bx) < 48) loseLine(7, true);
+  if (G.ped && !G.ped.boss && ['wait', 'bite', 'reel'].includes(G.ph) && Math.abs(G.ped.x - G.bx) < 48) loseLine(7, true);
   if (G.ph !== 'reveal' && G.ansia >= 100) crisis();
 }
 
@@ -645,7 +669,7 @@ function drawLeo(x, y, big) {
   return rp;
 }
 function drawPerson(w) {
-  const body = { martino: '#a9c7ee', lucone: '#3f8a5a', tommyv: '#17171c', donati: '#0a1a3c' }[w], big = w === 'lucone' ? 1.25 : 1;
+  const body = { martino: '#a9c7ee', lucone: '#3f8a5a', tommyv: '#17171c', donati: '#0a1a3c', boss: '#3d9be9' }[w], big = w === 'lucone' ? 1.25 : 1;
   ctx.save(); ctx.scale(big, big);
   ctx.fillStyle = body; rr(ctx, -10, -36, 22, 24, 4); ctx.fill();
   if (w === 'donati') { ctx.fillStyle = '#2a7fd1'; for (let i = 0; i < 3; i++) ctx.fillRect(-7 + i * 7, -36, 3.5, 24); }
@@ -654,6 +678,7 @@ function drawPerson(w) {
   if (w === 'lucone') { ctx.fillStyle = '#2a1a12'; ctx.beginPath(); ctx.arc(0, -47, 10, Math.PI, TAU); ctx.fill(); ctx.fillRect(-10, -48, 20, 3); }
   if (w === 'tommyv') { ctx.fillStyle = '#1a1a1f'; ctx.beginPath(); ctx.arc(0, -46, 10.5, Math.PI * 1.02, TAU * 0.995); ctx.fill(); ctx.fillStyle = '#000'; ctx.fillRect(-9, -46, 8, 4.5); ctx.fillRect(1, -46, 8, 4.5); ctx.fillRect(-2, -45, 3, 1.4); }
   if (w === 'donati') { ctx.fillStyle = '#3a2418'; ctx.beginPath(); ctx.arc(0, -47, 10, Math.PI, TAU); ctx.fill(); }
+  if (w === 'boss') { ctx.fillStyle = '#151515'; ctx.beginPath(); ctx.arc(0, -47, 10, Math.PI, TAU); ctx.fill(); ctx.fillRect(-9, -47, 18, 3); ctx.fillRect(-6, -40, 12, 3); txt('10', 1, -24, 11, '#fff', 'center'); }
   if (w !== 'tommyv') { ctx.fillStyle = '#111'; ctx.fillRect(-4, -45, 2, 2); ctx.fillRect(3, -45, 2, 2); }
   ctx.fillStyle = '#7a1f1f'; ctx.fillRect(-3, -39, 7, 1.6);
   if (w === 'martino' || w === 'lucone') { ctx.strokeStyle = '#2d6cdf'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-4, -36); ctx.lineTo(-1, -22); ctx.moveTo(4, -36); ctx.lineTo(1, -22); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(-4, -23, 8, 7); ctx.fillStyle = '#c4382f'; ctx.fillRect(-4, -23, 8, 2); }
@@ -695,6 +720,10 @@ function drawPedalo(p) {
     ctx.fillStyle = '#f08a2c'; ctx.beginPath(); ctx.ellipse(0, -5, 50, 13, 0, 0, TAU); ctx.fill(); ctx.strokeStyle = '#a8530f'; ctx.lineWidth = 2.5; ctx.stroke();
     ctx.fillStyle = '#c9702a'; ctx.beginPath(); ctx.ellipse(0, -2, 38, 7, 0, 0, TAU); ctx.fill();
     ctx.fillStyle = '#333'; ctx.fillRect(40, -16, 12, 12); ctx.fillStyle = '#999'; ctx.fillRect(46, -4, 3, 10);
+  } else if (w === 'boss') {
+    ctx.fillStyle = '#e8f3ff'; ctx.beginPath(); ctx.moveTo(-54, -12); ctx.quadraticCurveTo(-56, -20, -40, -20); ctx.lineTo(44, -20); ctx.quadraticCurveTo(58, -14, 50, -2); ctx.lineTo(-36, 3); ctx.quadraticCurveTo(-50, 1, -54, -12); ctx.fill();
+    ctx.fillStyle = '#3d9be9'; ctx.fillRect(-52, -12, 100, 5); ctx.strokeStyle = '#1a5fa8'; ctx.lineWidth = 2; ctx.strokeRect(-52, -12, 100, 5);
+    ctx.fillStyle = '#6a4a2a'; ctx.fillRect(30, -86, 3, 68); ctx.fillStyle = '#3d9be9'; ctx.fillRect(33, -86, 44, 28); txt('NAPOLI', 55, -72, 10, '#fff', 'center', 1, '#1a5fa8');
   } else if (w === 'tommyv') {
     ctx.fillStyle = '#17171c'; ctx.beginPath(); ctx.moveTo(-54, -10); ctx.quadraticCurveTo(-60, -22, -40, -20); ctx.lineTo(46, -16); ctx.quadraticCurveTo(54, -4, 40, 4); ctx.lineTo(-36, 4); ctx.quadraticCurveTo(-52, 2, -54, -10); ctx.fill();
     ctx.strokeStyle = '#f2c230'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(-50, -9); ctx.lineTo(44, -6); ctx.stroke();
@@ -778,6 +807,7 @@ function drawHUD() {
   ctx.strokeStyle = 'rgba(255,255,255,0.45)'; ctx.lineWidth = 1; for (let i = 1; i < 10; i++) { ctx.beginPath(); ctx.moveTo(ax + aw * i / 10, ay + ah - 5); ctx.lineTo(ax + aw * i / 10, ay + ah); ctx.stroke(); }
   txt('SERENO', ax, ay + 32, 9, '#9fc0e8', 'left'); txt(an > 0.85 ? 'CRISI!!!' : 'CRISI', ax + aw, ay + 32, 9, an > 0.85 ? '#ff7a7a' : '#9fc0e8', 'right');
   ctx.restore();
+  if (G.warnT > 0 && G.mode === 'play') { const a = 0.5 + 0.5 * Math.sin(G.t * 14); ctx.fillStyle = 'rgba(210,40,40,' + (0.1 + 0.12 * a).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); txt('ATTENTO, CRISI!', W / 2, 82, 26, '#fff', 'center', 0.6 + 0.4 * a, '#b32525'); }
   // pescadex + tempo
   ctx.fillStyle = 'rgba(8,14,40,0.55)'; rr(ctx, W - 190, 10, 178, 62, 12); ctx.fill();
   txt('PESCADEX', W - 176, 26, 11, '#9fc0e8', 'left'); txt(dexCount() + ' / ' + ITEMS.length, W - 176, 50, 24, '#fff', 'left');
@@ -935,7 +965,7 @@ function drawDex() {
   const it = ITEMS[G.sel] || ITEMS[0], got = !!save.dex[it.id];
   ctx.fillStyle = 'rgba(255,255,255,0.1)'; rr(ctx, 34, 408, W - 68, 76, 12); ctx.fill();
   if (got) { txt(it.n, 52, 427, 18, '#ffd24d', 'left'); wrap(it.t, W - 120, 14).forEach((l, i) => txt(l, 52, 450 + i * 18, 14, '#fff', 'left')); }
-  else txt('??? — pesca ancora per scoprirlo (' + ['vicino', 'medio', 'largo'][it.z.indexOf(Math.max.apply(null, it.z))] + ')', 52, 446, 15, '#9fc0e8', 'left');
+  else txt('??? — ' + (it.id === 'tonnonapoli' ? 'lo porta solo il Boss, verso il minuto 1:40' : 'pesca ancora per scoprirlo (' + ['vicino', 'medio', 'largo'][it.z.indexOf(Math.max.apply(null, it.z))] + ')'), 52, 446, 15, '#9fc0e8', 'left');
   button(BTN.dex[0], 'INDIETRO');
 }
 function drawFinale() {
