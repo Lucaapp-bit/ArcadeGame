@@ -169,9 +169,9 @@ const RAP = ['Yo! Canna in mano, ginocchio che duole: pesco a Sanremo e il resto
   'Donati, zitto, la Juve è storia: trenta scudetti, tu solo memoria.', 'Dal Barrios a Sanremo, flow da campione: il ginocchio fa male, ma ho il rogito in salone.',
   'Tommy V mi scrive: ordine e disciplina. Io rispondo: Tachipirina.', 'Sono rapper, sono pescatore: il ginocchio è il mio cuore (e il mio dolore).'];
 const MUTTER = {
-  sig: ['Quanto cazzo sono forte!', 'Bro, devi andare dallo psicologo.', 'Quanto cazzo siete fragili!', '30 scudetti sul campo!', 'Stiamo FORMANDO l\'Italia.', 'Ieri ho preso un tonno da 300 chili. Giuro.'],
-  lo: ['Che bella giornata per pescare.', 'Il mare di Sanremo mi rilassa.', 'Oggi si sta bene.', '30 scudetti sul campo!', 'Stiamo FORMANDO l\'Italia.', 'Quanto cazzo siete fragili!'],
-  mid: ['Secondo me ho la febbre.', 'Mi gira un po\' la testa.', 'Bro, devi andare dallo psicologo.', 'Quanto cazzo siete fragili!', '30 scudetti sul campo!', 'Stiamo FORMANDO l\'Italia.'],
+  sig: ['Quanto cazzo sono forte!', 'Bro, devi andare dallo psicologo.', 'Quanto cazzo siete fragili!', '30 scudetti sul campo!', 'Stiamo FORMANDO l\'Italia.', 'Tra 10 anni sono in Parlamento.', 'Ieri ho preso un tonno da 300 chili. Giuro.'],
+  lo: ['Che bella giornata per pescare.', 'Il mare di Sanremo mi rilassa.', 'Oggi si sta bene.', '30 scudetti sul campo!', 'Stiamo FORMANDO l\'Italia.', 'Tra 10 anni sono in Parlamento.', 'Quanto cazzo siete fragili!'],
+  mid: ['Secondo me ho la febbre.', 'Mi gira un po\' la testa.', 'Bro, devi andare dallo psicologo.', 'Quanto cazzo siete fragili!', '30 scudetti sul campo!', 'Stiamo FORMANDO l\'Italia.', 'Tra 10 anni sono in Parlamento.'],
   hi: ['Sto male. Sto MOLTO male.', 'Chiamate il 118!', 'Non respiro bene. (Respiro benissimo.)', 'È la fine. Dite a mamma.'],
 };
 const PEOPLE = {
@@ -192,7 +192,7 @@ const FORT = {
   pos: [
     'Il PD ha superato Fratelli d\'Italia!', 'È agosto: vai al mare a Sanremo!', 'Donati ha perso il derby. Bro.',
     'Oggi il ginocchio non fa male!', 'Tommy V è bloccato in tangenziale.', '30 scudetti sul campo!',
-    'Nesh ti lascia il suo gatto Gordo: lo devi nutrire per il weekend.', 'Martino ha chiesto scusa. (Sta sognando.)', 'Il medico dice: sei sanissimo!', 'Biden rivince le elezioni USA: la democrazia è salva!', 'Suoni al Barrios e i tuoi amici non inventano palle per balzarti.', 'Stiamo FORMANDO l\'Italia!',
+    'Nesh ti lascia il suo gatto Gordo: lo devi nutrire per il weekend.', 'Martino ha chiesto scusa. (Sta sognando.)', 'Il medico dice: sei sanissimo!', 'Biden rivince le elezioni USA: la democrazia è salva!', 'Suoni al Barrios e i tuoi amici non inventano palle per balzarti.',
   ],
   neg: [],
 };
