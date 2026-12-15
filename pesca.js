@@ -214,13 +214,14 @@ function setEvent(e) { e.life = e.max = Math.max(3.4, 1.5 + e.t.length * 0.06); 
 function startRun() {
   Object.assign(G, { mode: 'play', ph: 'idle', pt: 0, time: 0, score: 0, combo: 0, ansia: 8, tc: 0, power: 0, item: null, card: null, reel: null,
     parts: [], floats: [], ped: null, pedQ: ['tommyv'], event: null, nextPed: 12, nextKnee: rnd(15, 24), knee: 0, bubble: null, mut: rnd(5, 8), shake: 0, flash: 0, over: null, bx: LX + 100, by: SEA });
-  G.stats = { fish: 0, gag: 0, martino: 0, pills: 0, lost: 0, bestCombo: 0, dexNew: 0, bestFish: null, lastEnemy: null }; G.cameo = null; G.phaseMsg = null; G.warn = false; G.warnT = 0; G.nextBoss = 100; G.nextCameo = rnd(12, 18); G.phaseIdx = 0;
+  G.stats = { fish: 0, gag: 0, martino: 0, pills: 0, lost: 0, bestCombo: 0, dexNew: 0, bestFish: null, lastEnemy: null }; G.cameo = null; G.phaseMsg = null; G.warn = false; G.warnT = 0; G.nextBoss = 55; G.tug = null; G.nextCameo = rnd(12, 18); G.phaseIdx = 0;
   save.runs++; persist(); sfx.select();
 }
 const setPh = p => { G.ph = p; G.pt = 0; };
 
 function playPress() {
-  if (G.ph === 'idle') { setPh('charge'); G.tc = 0; G.power = 0; sfx.charge(); }
+  if (G.ph === 'idle') { if (G.ped && G.ped.boss && !G.ped.go) return; setPh('charge'); G.tc = 0; G.power = 0; sfx.charge(); }
+  else if (G.ph === 'tug') tugPull();
   else if (G.ph === 'wait') { G.bx0 = G.bx; setPh('retrieve'); }
   else if (G.ph === 'bite') { initReel(); setPh('reel'); }
   else if (G.ph === 'reveal') { if (G.pt > 0.6) dismissCard(); }
@@ -241,7 +242,6 @@ function doCast() {
   setPh('cast'); sfx.cast();
 }
 function pickItem(zone) {
-  if (G.ped && G.ped.boss && G.ped.fight && !G.ped.go) return ITEMS.find(i => i.id === 'tonnonapoli');
   const g = 1 + Math.min(1.2, G.time / 150);
   const pi = Math.floor((G.time % (PH_LEN * 3)) / PH_LEN), BOOST = [{ donati: 2, juve: 2 }, { polpo: 3, spada: 2, medusa: 2, termometro: 2 }, { sardina: 2, spigola: 2, cartellino: 2, martino: 2 }][pi];
   return wpick(ITEMS, it => it.z[zone] * (it.k === 'gag' ? g : 1) * (BOOST[it.id] || 1));
@@ -269,6 +269,20 @@ function updateReel(dt) {
   G.bx = lerp(G.bx0, LX + 120, ease(cl(r.prog, 0, 1)));
   if (r.prog >= 1) catchItem();
   else if (r.prog <= 0) { G.lostMsg = 'Il pesce è scappato!'; loseLine(4, false, 'reel'); }
+}
+function startTug() {
+  G.tug = { x: 0.5, t: 0, s: 0, nextS: 3, kick: 0 }; G.item = null; G.reel = null; holding = false; G.bx = LX + 140; G.by = SEA + 4;
+  setPh('tug'); floater(W / 2, 96, 'BOSS FINALE: TIRO ALLA FUNE!', '#ffd24d', 28); sfx.horn();
+}
+function tugPull() { const T = G.tug; if (!T) return; T.x = Math.min(1, T.x + 0.04); if (T.x >= 1) T.won = true; T.kick = 0.12; sfx.tick(); vib(15); }
+function updateTug(dt) {
+  const T = G.tug, B = G.ped; T.t += dt; T.kick = Math.max(0, T.kick - dt);
+  T.nextS -= dt; if (T.nextS <= 0 && T.s <= 0) { T.s = 1.3; T.nextS = rnd(3.5, 5.5); sfx.ahi(); }
+  if (T.s > 0) T.s -= dt;
+  T.x -= (0.14 + Math.min(0.08, T.t * 0.004)) * (T.s > 0 ? 2.1 : 1) * dt;
+  G.bx = lerp(B ? B.x - 40 : LX + 500, LX + 140, cl(T.x, 0, 1)); G.by = SEA + 4;
+  if (T.won || T.x >= 1) { G.item = ITEMS.find(i => i.id === 'tonnonapoli'); G.tug = null; G.nextBoss = 1e9; catchItem(); }
+  else if (T.x <= 0 || T.t > 35) { G.tug = null; G.nextBoss = 60; G.lostMsg = 'Gennaro ha vinto il tiro alla fune!'; loseLine(4, false, 'boss'); }
 }
 function loseLine(a, byPedalo, cause) {
   G.ansia += a; G.combo = 0; G.stats.lost++; sfx.lose(); vib(120);
@@ -334,7 +348,7 @@ function updateEvents(dt) {
   G.nextBoss -= dt;
   if (G.nextBoss <= 0 && !G.ped && !G.cameo && !G.bubble && G.ph === 'idle') {
     G.ped = { x: W + 90, who: 'boss', boss: true, stop: 700, wait: 3, say: '', t: 0, fightT: 0 };
-    G.nextBoss = 110; G.nextPed = Math.max(G.nextPed, 14); G.ansia += 2; sfx.horn(); say(PEOPLE.boss.hello, { life: 2.8 });
+    G.nextPed = Math.max(G.nextPed, 14); G.ansia += 2; sfx.horn(); say(PEOPLE.boss.hello, { life: 2.8 });
   }
   // pedalò di Martino
   G.nextPed -= dt;
@@ -348,8 +362,7 @@ function updateEvents(dt) {
   if (G.ped && G.ped.boss) {
     const B = G.ped, P = PEOPLE.boss; B.wait -= dt;
     if (B.go || B.x > B.stop) B.x -= 88 * dt;
-    else if (!B.fight) { B.t += dt; const i = Math.floor(B.t / 4.2); if (i >= P.script.length) { B.fight = true; B.say = P.fight; } else B.say = P.script[i]; }
-    else { B.fightT += dt; if (B.fightT > 45) { B.say = P.bored; B.go = true; } }
+    else if (!B.fight) { B.t += dt; const i = Math.floor(B.t / 4.2); if (i >= P.script.length) { B.fight = true; B.say = P.fight; startTug(); } else B.say = P.script[i]; }
     if (B.x < -110) G.ped = null;
   } else
   if (G.ped) { G.ped.wait -= dt; G.ped.x -= 88 * dt; if (G.ped.x < 420 && G.ped.say2) { G.ped.say = G.ped.say2; G.ped.say2 = null; } if (G.ped.x < -110) G.ped = null; }
@@ -375,7 +388,7 @@ function updatePlay(dt) {
   if (G.event) { G.event.life -= dt; if (G.event.life <= 0) G.event = null; }
   if (G.ph !== 'reveal') {
     G.time += dt; { const pi = Math.floor((G.time % (PH_LEN * 3)) / PH_LEN); if (pi !== G.phaseIdx) { G.phaseIdx = pi; G.phaseMsg = PHASES[pi].msg; floater(W / 2, 96, PHASES[pi].n, '#ffd24d', 30); } }
-    G.ansia += (0.45 + Math.min(0.8, G.time / 240 * 0.8)) * dt;
+    if (G.ph !== 'tug') G.ansia += (0.45 + Math.min(0.8, G.time / 240 * 0.8)) * dt;
     if (G.ansia >= 80 && !G.warn) { G.warn = true; G.warnT = 3; sfx.horn(); vib([60, 40, 60]); }
     if (G.ansia < 68) G.warn = false;
     if (G.warnT > 0) G.warnT -= dt;
@@ -395,6 +408,7 @@ function updatePlay(dt) {
       if (G.pt > BITE_WIN) { G.lostMsg = 'Scappato! Eri distratto.'; loseLine(4, false, 'late'); }
       break;
     case 'reel': updateReel(dt); G.by = SEA + 4; break;
+    case 'tug': updateTug(dt); break;
     case 'retrieve': {
       const u = cl(G.pt / 0.45, 0, 1), rp = rodPose();
       G.bx = lerp(G.bx0, rp.tx, ease(u)); G.by = lerp(SEA, rp.ty + 26, ease(u));
@@ -574,6 +588,7 @@ function rodPose() {
   else if (ph === 'wait') { ang = -32 + Math.sin(G.t * 2) * 1.5; }
   else if (ph === 'bite') { ang = -30; bend = 5 + Math.sin(G.t * 45) * 4; }
   else if (ph === 'reel') { ang = -48 + Math.sin(G.t * 28) * 2.5; bend = 13 + (G.reel ? (1 - G.reel.prog) * 5 : 0); hx = LX + 14 + Math.sin(G.t * 28) * 1; }
+  else if (ph === 'tug') { ang = -52 + Math.sin(G.t * 40) * 3; bend = 15; hx = LX + 14 + Math.sin(G.t * 40); }
   else if (ph === 'retrieve') { ang = -44; bend = 8; }
   const a = ang * Math.PI / 180, len = 104;
   return { hx, hy, tx: hx + Math.cos(a) * len, ty: hy + Math.sin(a) * len, bend, a };
@@ -755,11 +770,11 @@ function drawLineAndBobber(rp) {
     return;
   }
   // linea
-  const bx = G.bx, by = G.by, taut = ph === 'reel' || ph === 'bite';
+  const bx = G.bx, by = G.by, taut = ph === 'reel' || ph === 'bite' || ph === 'tug';
   ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.3; ctx.beginPath(); ctx.moveTo(rp.tx, rp.ty);
   const sag = taut ? 4 : 20 * Math.max(0, 1 - (ph === 'cast' ? 0.5 : 0));
   ctx.quadraticCurveTo((rp.tx + bx) / 2, (rp.ty + by) / 2 + sag, bx, by); ctx.stroke();
-  const submerged = ['wait', 'bite', 'reel'].includes(ph);
+  const submerged = ['wait', 'bite', 'reel', 'tug'].includes(ph);
   if (submerged) {
     // onde concentriche
     const k = (G.t * 1.5) % 1; ctx.strokeStyle = 'rgba(255,255,255,' + (0.5 * (1 - k)).toFixed(2) + ')'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(bx, SEA + 2, 8 + k * 16, 2 + k * 4, 0, 0, TAU); ctx.stroke();
@@ -789,6 +804,17 @@ function drawParts() {
 
 // ───────────────────────── HUD ─────────────────────────
 const bw0 = 520, PAUSE_BTN = { x: W - 56, y: 78, w: 44, h: 40 };
+function drawTug() {
+  const T = G.tug, x0 = 190, w = 580, y = 440, h = 22, mx = x0 + w * cl(T.x, 0, 1);
+  ctx.fillStyle = 'rgba(8,14,40,0.6)'; rr(ctx, x0 - 90, y - 44, w + 180, 84, 14); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.14)'; rr(ctx, x0, y, w, h, 11); ctx.fill();
+  ctx.fillStyle = '#3d9be9'; rr(ctx, x0, y, Math.max(h, mx - x0), h, 11); ctx.fill();
+  ctx.strokeStyle = '#f2c230'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0 + w, y - 8); ctx.lineTo(x0 + w, y + h + 8); ctx.stroke();
+  txt('GENNARO', x0 - 80, y + 11, 12, '#9fd0ff', 'left'); txt('LEO', x0 + w + 80, y + 11, 13, '#ffd24d', 'right');
+  drawIcon(ctx, 'tonnonapoli', mx, y - 14 - T.kick * 40, 0.5);
+  if (T.s > 0) txt('GENNARO TIRA FORTE!', W / 2, 112, 30 + Math.sin(G.t * 30) * 2, '#ffd24d', 'center', 1, '#7a1f1f');
+  txt(Math.max(0, Math.ceil(35 - T.t)) + 's', x0 + w / 2, y + 34, 12, '#cfe0ff', 'center');
+}
 function drawHUD() {
   // punteggio
   ctx.fillStyle = 'rgba(8,14,40,0.55)'; rr(ctx, 12, 10, 206, G.combo > 1 ? 84 : 62, 12); ctx.fill();
@@ -820,10 +846,12 @@ function drawHUD() {
   else if (G.ph === 'charge') hint = 'RILASCIA per lanciare: più lontano = pesci rari (e guai grossi)';
   else if (G.ph === 'wait') hint = 'Aspetta che abbocchi... (tocca per ritirare la lenza)';
   else if (G.ph === 'reel') hint = 'TIENI PREMUTO per salire, rilascia per scendere: segui il pesce!';
-  if (hint) txt(hint, W / 2, G.ph === 'reel' ? 402 : H - 22 - (uk() - 1) * 8, 15 * uk(), '#fff', 'center', 0.92, 'rgba(0,0,0,0.6)');
+  else if (G.ph === 'tug') hint = (T ? 'TOCCA' : 'PREMI') + ' VELOCISSIMO per tirare!';
+  if (hint) txt(hint, W / 2, G.ph === 'reel' ? 402 : G.ph === 'tug' ? 380 : H - 22 - (uk() - 1) * 8, 15 * uk(), '#fff', 'center', 0.92, 'rgba(0,0,0,0.6)');
   if (G.ph === 'bite') txt('ABBOCCATO!  ' + (T ? 'TOCCA' : 'PREMI') + ' ORA!', W / 2, 112, 46 + Math.sin(G.t * 30) * 3, '#ffd24d', 'center', 1, '#7a1f1f');
   if (G.ph === 'charge' || G.ph === 'idle') drawZones();
   if (G.ph === 'reel' && G.reel) drawReel();
+  if (G.ph === 'tug' && G.tug) drawTug();
   if (G.event && G.ph !== 'reveal') {
     const m = G.event, K = uk(), fs = 17 * K, lines = wrap(m.t, bw0 - 40, fs).slice(0, 3), bh = 34 + lines.length * (fs + 4) + 6, bw = bw0;
     const k = ease(cl((m.max - m.life) / 0.2, 0, 1)) * cl(m.life / 0.35, 0, 1) ** 0.5, col = m.pos ? '#2f8a4a' : '#c4382f', x = W - bw - 24, y = 112 - (1 - k) * 20;
@@ -965,7 +993,7 @@ function drawDex() {
   const it = ITEMS[G.sel] || ITEMS[0], got = !!save.dex[it.id];
   ctx.fillStyle = 'rgba(255,255,255,0.1)'; rr(ctx, 34, 408, W - 68, 76, 12); ctx.fill();
   if (got) { txt(it.n, 52, 427, 18, '#ffd24d', 'left'); wrap(it.t, W - 120, 14).forEach((l, i) => txt(l, 52, 450 + i * 18, 14, '#fff', 'left')); }
-  else txt('??? — ' + (it.id === 'tonnonapoli' ? 'lo porta solo il Boss, verso il minuto 1:40' : 'pesca ancora per scoprirlo (' + ['vicino', 'medio', 'largo'][it.z.indexOf(Math.max.apply(null, it.z))] + ')'), 52, 446, 15, '#9fc0e8', 'left');
+  else txt('??? — ' + (it.id === 'tonnonapoli' ? 'lo vinci solo contro il Boss finale (verso 0:55)' : 'pesca ancora per scoprirlo (' + ['vicino', 'medio', 'largo'][it.z.indexOf(Math.max.apply(null, it.z))] + ')'), 52, 446, 15, '#9fc0e8', 'left');
   button(BTN.dex[0], 'INDIETRO');
 }
 function drawFinale() {
