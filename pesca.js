@@ -12,16 +12,19 @@ const BITE_WIN = 1.1;
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
-let scale = 1, offX = 0, offY = 0, dpr = 1, rot = false, EW = 960, EH = 540, VW = 960;
+let lastVW = 0, lastVH = 0, scale = 1, offX = 0, offY = 0, dpr = 1, rot = false, EW = 960, EH = 540, VW = 960;
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const vw = window.innerWidth, vh = window.innerHeight;
+  const r = canvas.getBoundingClientRect();
+  const vw = Math.round(r.width) || window.innerWidth, vh = Math.round(r.height) || window.innerHeight;
+  lastVW = vw; lastVH = vh;
   canvas.width = Math.floor(vw * dpr); canvas.height = Math.floor(vh * dpr);
-  canvas.style.width = vw + 'px'; canvas.style.height = vh + 'px';
   VW = vw; rot = vh > vw * 1.1; EW = rot ? vh : vw; EH = rot ? vw : vh;
   scale = Math.min(EW / W, EH / H); offX = (EW - W * scale) / 2; offY = (EH - H * scale) / 2;
 }
-window.addEventListener('resize', resize); resize();
+window.addEventListener('resize', resize); window.addEventListener('orientationchange', () => setTimeout(resize, 150));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', resize);
+resize();
 
 const rnd = (a, b) => a + Math.random() * (b - a);
 const cl = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -1108,6 +1111,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && G.m
 // ───────────────────────── loop ─────────────────────────
 let acc = 0, last = 0;
 function frame(now) {
+  { const r = canvas.getBoundingClientRect(); if (Math.round(r.width) !== lastVW || Math.round(r.height) !== lastVH) resize(); }
   const dt = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; acc += dt; let n = 0;
   while (acc >= DT && n < 5) { if (G.mode !== 'paused') update(DT); acc -= DT; n++; }
   if (n >= 5) acc = 0;
