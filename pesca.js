@@ -73,7 +73,8 @@ const G = {
   stats: null, overT: 0, finT: 0, sel: 0, prevMode: 'title', over: null, cut: 0, lostMsg: '',
 };
 let holding = false, touchMode = ('ontouchstart' in window) || (window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
-const uk = () => cl(0.8 / scale, 1, 1.55);
+const uk = () => cl(0.95 / scale, 1, 1.5);
+const ub = () => Math.min(uk(), 1.2);
 const vib = p => { try { if (navigator.vibrate) navigator.vibrate(p); } catch (e) {} };
 
 // ───────────────────────── audio ─────────────────────────
@@ -198,7 +199,7 @@ const FORT = {
   pos: [
     'Il PD ha superato Fratelli d\'Italia!', 'È agosto: vai al mare a Sanremo!', 'Donati ha perso il derby. Bro.',
     'Oggi il ginocchio non fa male!', 'Tommy V è bloccato in tangenziale.', '30 scudetti sul campo!',
-    'Nesh ti lascia il suo gatto Gordo: lo devi nutrire per il weekend.', 'Martino ha chiesto scusa. (Sta sognando.)', 'Il medico dice: sei sanissimo!', 'Biden rivince le elezioni USA: la democrazia è salva!', 'Suoni al Barrios e i tuoi amici non inventano palle per balzarti.',
+    'Nesh ti lascia il suo gatto Gordo: lo devi nutrire per il weekend.', 'Il medico dice: sei sanissimo!', 'Biden rivince le elezioni USA: la democrazia è salva!', 'Suoni al Barrios e i tuoi amici non inventano palle per balzarti.',
   ],
   neg: [],
 };
@@ -465,16 +466,16 @@ function glow(x, y, r, col, a) {
   ctx.globalAlpha = a; ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
 }
 function bubble(x, y, text, o) {
-  o = o || {}; const size = o.size || 15, lines = wrap(text, o.w || 190, size), lh = size + 4;
+  o = o || {}; const size = o.size || 15, lines = wrap(text, o.w || 190, size), lh = size + 6;
   ctx.font = 'bold ' + size + 'px ' + FONT;
   let mw = 0; for (const l of lines) mw = Math.max(mw, ctx.measureText(l).width);
-  const bw = mw + 22, bh = lines.length * lh + 14, bx = cl(x - bw / 2, 8, W - bw - 8), by = y - bh;
+  const bw = mw + 28, bh = lines.length * lh + 18, bx = cl(x - bw / 2, 8, W - bw - 8), by = Math.max(o.minTop || 0, y - bh);
   ctx.globalAlpha = o.alpha === undefined ? 1 : o.alpha;
   ctx.fillStyle = o.hot ? '#fff1ee' : '#fff'; rr(ctx, bx, by, bw, bh, 10); ctx.fill();
   ctx.strokeStyle = o.hot ? '#d23b3b' : '#2a2a44'; ctx.lineWidth = 2.5; ctx.stroke();
   ctx.fillStyle = o.hot ? '#fff1ee' : '#fff'; ctx.beginPath(); ctx.moveTo(x - 7, by + bh - 1); ctx.lineTo(x, by + bh + 11); ctx.lineTo(x + 7, by + bh - 1); ctx.fill();
   ctx.globalAlpha = 1;
-  lines.forEach((l, i) => txt(l, bx + bw / 2, by + 7 + lh * (i + 0.5), size, o.hot ? '#b32525' : '#22223a', 'center', o.alpha));
+  lines.forEach((l, i) => txt(l, bx + bw / 2, by + 9 + lh * (i + 0.5), size, o.hot ? '#b32525' : '#14142a', 'center', o.alpha));
 }
 
 // ───────────────────────── disegno: scena ─────────────────────────
@@ -732,7 +733,7 @@ function drawCameo(c) {
   }
   ctx.restore();
   ctx.save(); ctx.globalAlpha = a; ctx.fillStyle = '#c4382f'; const nm = PEOPLE[w].n.toUpperCase(), tw = nm.length * 7 + 14; rr(ctx, bx - tw / 2, by - 78, tw, 15, 7); ctx.fill(); txt(nm, bx, by - 70, 10, '#fff', 'center'); ctx.restore();
-  bubble(bx - 20, by - 88, c.say, { size: 13 * uk(), w: 170 * uk(), alpha: a });
+  bubble(bx - 20, by - 88, c.say, { size: 16 * ub(), w: 190 * ub(), alpha: a });
 }
 function drawPedalo(p) {
   const x = p.x, y = SEA + 7 + Math.sin(G.t * 2 + x * 0.02) * 2, w = p.who;
@@ -766,7 +767,7 @@ function drawPedalo(p) {
   ctx.save(); ctx.translate(px, 0); drawPerson(w); ctx.restore();
   { const nm = PEOPLE[w].n.toUpperCase(), tw = nm.length * 7.6 + 16; ctx.fillStyle = '#c4382f'; const ny = w === 'lucone' ? -92 : w === 'martino' ? -78 : -82; rr(ctx, px - tw / 2, ny, tw, 17, 8); ctx.fill(); txt(nm, px, ny + 9, 11, '#fff', 'center'); }
   ctx.restore();
-  if (!(p.wait > 0)) bubble(x + 8, y - 106, p.say, { size: 13 * uk(), w: 160 * uk() });
+  if (!(p.wait > 0) && !G.event) bubble(x + 8, y - 106, p.say, { size: 16 * ub(), w: 180 * ub(), minTop: 80 });
 }
 function drawLineAndBobber(rp) {
   const ph = G.ph;
@@ -815,7 +816,7 @@ function drawParts() {
 }
 
 // ───────────────────────── HUD ─────────────────────────
-const bw0 = 520, PAUSE_BTN = { x: W - 56, y: 78, w: 44, h: 40 };
+const bw0 = 580, PAUSE_BTN = { x: W - 56, y: 78, w: 44, h: 40 };
 function drawTug() {
   const T = G.tug, x0 = 190, w = 580, y = 440, h = 22, mx = x0 + w * cl(T.x, 0, 1);
   ctx.fillStyle = 'rgba(8,14,40,0.6)'; rr(ctx, x0 - 90, y - 44, w + 180, 84, 14); ctx.fill();
@@ -865,7 +866,7 @@ function drawHUD() {
   if (G.ph === 'reel' && G.reel) drawReel();
   if (G.ph === 'tug' && G.tug) drawTug();
   if (G.event && G.ph !== 'reveal') {
-    const m = G.event, K = uk(), fs = 17 * K, lines = wrap(m.t, bw0 - 40, fs).slice(0, 3), bh = 34 + lines.length * (fs + 4) + 6, bw = bw0;
+    const m = G.event, K = ub(), fs = 19 * K, lines = wrap(m.t, bw0 - 40, fs).slice(0, 3), bh = 34 + lines.length * (fs + 4) + 6, bw = bw0;
     const k = ease(cl((m.max - m.life) / 0.2, 0, 1)) * cl(m.life / 0.35, 0, 1) ** 0.5, col = m.pos ? '#2f8a4a' : '#c4382f', x = W - bw - 24, y = 112 - (1 - k) * 20;
     ctx.save(); ctx.globalAlpha = k; ctx.fillStyle = m.pos ? '#dff3df' : '#f9dcd6'; rr(ctx, x, y, bw, bh, 12); ctx.fill(); ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.stroke();
     txt(m.pos ? 'BONUS' : 'MALUS', x + 18, y + 18, 13 * K, col, 'left'); txt('ANSIA ' + (m.a > 0 ? '+' : '') + m.a + '    ' + (m.p > 0 ? '+' : '') + m.p + ' punti', x + bw - 18, y + 18, 13 * K, col, 'right');
@@ -1043,7 +1044,7 @@ function render() {
     if (G.cameo) drawCameo(G.cameo);
     if (G.ped) drawPedalo(G.ped);
     drawPier(); const rp = drawLeo(LX, LY); drawLineAndBobber(rp); drawParts();
-    if (G.bubble) { const a = cl(G.bubble.life / 0.4, 0, 1); bubble(LX + 6, LY - 150, G.bubble.t, { hot: G.bubble.hot, alpha: a, w: 170 * uk(), size: 14 * uk() }); }
+    if (G.bubble) { const a = cl(G.bubble.life / 0.4, 0, 1); bubble(LX + 6, LY - 150, G.bubble.t, { hot: G.bubble.hot, alpha: a, w: 200 * ub(), size: 18 * ub(), minTop: 80 }); }
     if (G.flash > 0) { ctx.fillStyle = 'rgba(255,60,60,' + (G.flash * 0.9).toFixed(2) + ')'; ctx.fillRect(0, 0, W, H); }
     if (m !== 'over' || G.overT < 0.3) drawHUD();
     if (G.ph === 'reveal' && m === 'play') drawCard();
