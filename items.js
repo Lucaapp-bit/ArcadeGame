@@ -70,7 +70,7 @@ const ITEMS = [
   { id: 'fiori', n: 'Fiori di Sanremo', k: 'pill', z: [2, 2, 0], pts: 30, a: -16, d: 0.3,
     t: "Fiori di Sanremo: a Sanremo nemmeno il ginocchio fa male. Per cinque minuti." },
   { id: 'tonnonapoli', n: 'Tonno di Napoli', k: 'fish', z: [0, 0, 0], pts: 1000, a: -40, d: 0.9, c1: '#3d9be9', c2: '#e8f3ff',
-    t: "Il Tonno di Napoli, strappato a Gennaro nel tiro alla fune finale! Nel racconto di stasera sarà un Kraken. Lui giura che Napoli è la città più bella del mondo." },
+    t: "Il Tonno di Napoli, strappato a Ciro nel tiro alla fune finale! Nel racconto di stasera sarà un Kraken. Lui giura che Napoli è la città più bella del mondo." },
   { id: 'bibbia', n: 'La Bibbia', k: 'pill', z: [0, 2, 2], pts: 50, a: -22, d: 0.4,
     t: "La Bibbia! Ti penti di tutte le bestemmie e ti avvicini a Gesù. Martino piange di gioia." },
 ];

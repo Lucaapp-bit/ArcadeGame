@@ -12,13 +12,14 @@ const BITE_WIN = 1.1;
 
 const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
-let scale = 1, offX = 0, offY = 0, dpr = 1;
+let scale = 1, offX = 0, offY = 0, dpr = 1, rot = false, EW = 960, EH = 540, VW = 960;
 function resize() {
   dpr = Math.min(window.devicePixelRatio || 1, 2);
   const vw = window.innerWidth, vh = window.innerHeight;
   canvas.width = Math.floor(vw * dpr); canvas.height = Math.floor(vh * dpr);
   canvas.style.width = vw + 'px'; canvas.style.height = vh + 'px';
-  scale = Math.min(vw / W, vh / H); offX = (vw - W * scale) / 2; offY = (vh - H * scale) / 2;
+  VW = vw; rot = vh > vw * 1.1; EW = rot ? vh : vw; EH = rot ? vw : vh;
+  scale = Math.min(EW / W, EH / H); offX = (EW - W * scale) / 2; offY = (EH - H * scale) / 2;
 }
 window.addEventListener('resize', resize); resize();
 
@@ -36,7 +37,7 @@ function wpick(list, wf) {
 }
 
 // ───────────────────────── salvataggio ─────────────────────────
-const blankSave = () => ({ best: 0, dex: {}, runs: 0, bestCombo: 0, done: false });
+const blankSave = () => ({ best: 0, dex: {}, runs: 0, bestCombo: 0, done: false, intro: 2 });
 let save = blankSave(), profiles = { names: [], current: null };
 try { const p = JSON.parse(localStorage.getItem('leopoldo.profiles')); if (p && Array.isArray(p.names)) profiles = p; } catch (e) {}
 const slug = n => n.trim().toLowerCase().replace(/[^a-z0-9àèéìòù]+/g, '-').slice(0, 24) || 'ospite';
@@ -52,7 +53,9 @@ function createProfile(raw) {
     profiles.names.push(name);
     if (profiles.names.length === 1) { try { const old = localStorage.getItem('leopoldo.save'); if (old && !localStorage.getItem(skey(name))) localStorage.setItem(skey(name), old); } catch (e) {} }
   }
-  selectProfile(name); return true;
+  selectProfile(name);
+  if (!ex && save.runs === 0 && !Object.keys(save.dex).length) { save.intro = 0; persist(); }
+  return true;
 }
 function askName() { let n = null; try { n = window.prompt('Come ti chiami, pescatore?', ''); } catch (e) {} return n && createProfile(n); }
 if (profiles.current && profiles.names.includes(profiles.current)) save = readSave(profiles.current); else profiles.current = null;
@@ -184,8 +187,8 @@ const PEOPLE = {
   donati: { n: 'Donati', hello: 'Donati. Ovviamente.', sorry: 'Leo, hai montato i piedi al contrario!',
     lines: ['Calciopoli, Leo. Calciopoli.', 'Zio, sono più bello di te!', 'Leo, hai montato i piedi al contrario: prova col golf!'] },
 };
-PEOPLE.boss = { n: 'Gennaro \'o Boss', hello: 'Uè guagliò! \'O Boss è arrivato!', sorry: '', lines: [],
-  script: ['Uè, guagliò! Io songo Gennaro, e Napule è \'a città cchiù bella d\'o munno!', 'Sanremo? E che mare è? Nuje tenimmo \'o golfo cchiù bello \'e tutt\' \'o munno: Napule!', '\'O ginocchio? Te curo cu \'na pizza. Mo piglia \'o tonno mio, si ce riesci!'],
+PEOPLE.boss = { n: 'Ciro \'o Boss', hello: 'Uè guagliò! \'O Boss è arrivato!', sorry: '', lines: [],
+  script: ['Uè, guagliò! Io songo Ciro, e Napule è \'a città cchiù bella d\'o munno!', 'Sanremo? E che mare è? Nuje tenimmo \'o golfo cchiù bello \'e tutt\' \'o munno: Napule!', '\'O ginocchio? Te curo cu \'na pizza. Mo piglia \'o tonno mio, si ce riesci!'],
   fight: 'Mo tocca a te, guagliò! Piglia \'o tonno \'e Napule!', win: 'Mamma mia, che mane! Ma Napule resta \'a città cchiù bella d\'o munno!', lose: 'Ahahah! Vattenne a Milano, addò \'o spritz costa 15 euro! Napule è meglio!', bored: 'Uè, staje durmenno? Io me ne vaco, Napule m\'aspetta!' };
 const PEOPLE_IDS = ['martino', 'lucone', 'tommyv', 'donati'];
 const FORT = {
@@ -202,7 +205,7 @@ const NEG = {
   martino: ['Martino timbra e va a casa: il caffè lo paghi tu.', 'Paghi più tasse per mantenere Lucone e Martino.', 'Martino ha tagliato la lenza ed è già fuori orario: non risponde.'],
   lucone: ['Lucone ti sorpassa in coda. Con il cartellino.', 'Lucone è in pausa caffè dal 2019. La tua lenza no.', 'Paghi più tasse per mantenere Lucone e Martino.'],
   tommyv: [],
-  boss: ['Gennaro ti sfotte in napoletano: Napoli è la città più bella del mondo.', 'Il Boss ride: a Napoli la pizza costa 5 euro, a Milano lo spritz 15.'],
+  boss: ['Ciro ti sfotte in napoletano: Napoli è la città più bella del mondo.', 'Il Boss ride: a Napoli la pizza costa 5 euro, a Milano lo spritz 15.'],
   donati: ['La Juve ha perso anche questo weekend: sfottò a raffica di Donati.', 'Donati canta il coro dell\'Inter a Sanremo.'],
 };
 const pickL = L => L[Math.floor(Math.random() * L.length)];
@@ -214,13 +217,15 @@ function setEvent(e) { e.life = e.max = Math.max(3.4, 1.5 + e.t.length * 0.06); 
 function startRun() {
   Object.assign(G, { mode: 'play', ph: 'idle', pt: 0, time: 0, score: 0, combo: 0, ansia: 8, tc: 0, power: 0, item: null, card: null, reel: null,
     parts: [], floats: [], ped: null, pedQ: ['tommyv'], event: null, nextPed: 12, nextKnee: rnd(15, 24), knee: 0, bubble: null, mut: rnd(5, 8), shake: 0, flash: 0, over: null, bx: LX + 100, by: SEA });
-  G.stats = { fish: 0, gag: 0, martino: 0, pills: 0, lost: 0, bestCombo: 0, dexNew: 0, bestFish: null, lastEnemy: null }; G.cameo = null; G.phaseMsg = null; G.warn = false; G.warnT = 0; G.nextBoss = 55; G.tug = null; G.nextCameo = rnd(12, 18); G.phaseIdx = 0;
+  G.firstSay = save.intro < 2 ? ['Stiamo FORMANDO l\'Italia.', 'Quanto cazzo siete fragili!'] : [];
+  if (save.intro < 2) { G.mut = 3; }
+  G.stats = { fish: 0, gag: 0, martino: 0, pills: 0, lost: 0, bestCombo: 0, dexNew: 0, bestFish: null, lastEnemy: null }; G.cameo = null; G.phaseMsg = null; G.warn = false; G.warnT = 0; G.bossNow = false; G.nextBoss = save.intro < 2 ? 1e9 : 55; G.tug = null; G.nextCameo = rnd(12, 18); G.phaseIdx = 0;
   save.runs++; persist(); sfx.select();
 }
 const setPh = p => { G.ph = p; G.pt = 0; };
 
 function playPress() {
-  if (G.ph === 'idle') { if (G.ped && G.ped.boss && !G.ped.go) return; setPh('charge'); G.tc = 0; G.power = 0; sfx.charge(); }
+  if (G.ph === 'idle') { if (G.bossNow || (G.ped && G.ped.boss && !G.ped.go)) return; setPh('charge'); G.tc = 0; G.power = 0; sfx.charge(); }
   else if (G.ph === 'tug') tugPull();
   else if (G.ph === 'wait') { G.bx0 = G.bx; setPh('retrieve'); }
   else if (G.ph === 'bite') { initReel(); setPh('reel'); }
@@ -242,6 +247,7 @@ function doCast() {
   setPh('cast'); sfx.cast();
 }
 function pickItem(zone) {
+  if (save.intro < 2) return ITEMS.find(i => i.id === ['bibbia', 'cartellino'][save.intro]);
   const g = 1 + Math.min(1.2, G.time / 150);
   const pi = Math.floor((G.time % (PH_LEN * 3)) / PH_LEN), BOOST = [{ donati: 2, juve: 2 }, { polpo: 3, spada: 2, medusa: 2, termometro: 2 }, { sardina: 2, spigola: 2, cartellino: 2, martino: 2 }][pi];
   return wpick(ITEMS, it => it.z[zone] * (it.k === 'gag' ? g : 1) * (BOOST[it.id] || 1));
@@ -282,7 +288,7 @@ function updateTug(dt) {
   T.x -= (0.14 + Math.min(0.08, T.t * 0.004)) * (T.s > 0 ? 2.1 : 1) * dt;
   G.bx = lerp(B ? B.x - 40 : LX + 500, LX + 140, cl(T.x, 0, 1)); G.by = SEA + 4;
   if (T.won || T.x >= 1) { G.item = ITEMS.find(i => i.id === 'tonnonapoli'); G.tug = null; G.nextBoss = 1e9; catchItem(); }
-  else if (T.x <= 0 || T.t > 35) { G.tug = null; G.nextBoss = 60; G.lostMsg = 'Gennaro ha vinto il tiro alla fune!'; loseLine(4, false, 'boss'); }
+  else if (T.x <= 0 || T.t > 35) { G.tug = null; G.nextBoss = 60; G.lostMsg = 'Ciro ha vinto il tiro alla fune!'; loseLine(4, false, 'boss'); }
 }
 function loseLine(a, byPedalo, cause) {
   G.ansia += a; G.combo = 0; G.stats.lost++; sfx.lose(); vib(120);
@@ -306,6 +312,7 @@ function catchItem() {
   if (first) { pts += 100; G.stats.dexNew++; }
   G.score += pts; G.ansia = Math.max(0, G.ansia + (it.a > 0 ? it.a * 0.75 : it.a * 1.3));
   if (it.id === 'tonnonapoli' && G.ped && G.ped.boss) { G.ped.say = PEOPLE.boss.win; G.ped.wait = 0; G.ped.go = true; }
+  if (save.intro < 2 && it.id === ['bibbia', 'cartellino'][save.intro]) { save.intro++; if (save.intro === 2) { G.nextBoss = 0; G.bossNow = true; } }
   G.card = { it, pts, first, combo: G.combo, done: false };
   if (dexCount() === ITEMS.length && !save.done) { save.done = true; G.card.done = true; }
   persist(); setPh('reveal'); G.shake = it.k === 'gag' ? 6 : 0; if (it.k === 'gag') G.flash = 0.15;
@@ -346,13 +353,13 @@ function updateEvents(dt) {
   if (G.knee > 0) G.knee -= dt;
   // boss napoletano
   G.nextBoss -= dt;
-  if (G.nextBoss <= 0 && !G.ped && !G.cameo && !G.bubble && G.ph === 'idle') {
+  if (G.nextBoss <= 0 && !G.ped && !G.cameo && !G.bubble && (G.ph === 'idle' || G.ph === 'wait')) {
     G.ped = { x: W + 90, who: 'boss', boss: true, stop: 700, wait: 3, say: '', t: 0, fightT: 0 };
-    G.nextPed = Math.max(G.nextPed, 14); G.ansia += 2; sfx.horn(); say(PEOPLE.boss.hello, { life: 2.8 });
+    G.bossNow = false; G.nextPed = Math.max(G.nextPed, 14); G.ansia += 2; sfx.horn(); say(PEOPLE.boss.hello, { life: 2.8 });
   }
   // pedalò di Martino
   G.nextPed -= dt;
-  if (G.nextPed <= 0 && !G.ped && !G.cameo && !G.bubble) {
+  if (G.nextPed <= 0 && !G.ped && !G.cameo && !G.bubble && !G.bossNow) {
     if (!G.pedQ.length) G.pedQ = PEOPLE_IDS.slice().sort(() => Math.random() - 0.5);
     const who = G.pedQ.shift(), P = PEOPLE[who], ls = P.lines.slice().sort(() => Math.random() - 0.5);
     G.ped = { x: W + 90, who, say: ls[0], say2: ls[1], wait: 3 };
@@ -362,12 +369,12 @@ function updateEvents(dt) {
   if (G.ped && G.ped.boss) {
     const B = G.ped, P = PEOPLE.boss; B.wait -= dt;
     if (B.go || B.x > B.stop) B.x -= 88 * dt;
-    else if (!B.fight) { B.t += dt; const i = Math.floor(B.t / 4.2); if (i >= P.script.length) { B.fight = true; B.say = P.fight; startTug(); } else B.say = P.script[i]; }
+    else if (!B.fight) { B.t += dt; const i = Math.floor(B.t / 4.2); if (i >= P.script.length) { if (G.ph === 'idle' || G.ph === 'wait') { B.fight = true; B.say = P.fight; startTug(); } else B.t = P.script.length * 4.2; } else B.say = P.script[i]; }
     if (B.x < -110) G.ped = null;
   } else
   if (G.ped) { G.ped.wait -= dt; G.ped.x -= 88 * dt; if (G.ped.x < 420 && G.ped.say2) { G.ped.say = G.ped.say2; G.ped.say2 = null; } if (G.ped.x < -110) G.ped = null; }
   G.nextCameo -= dt;
-  if (G.nextCameo <= 0 && !G.cameo && !G.ped && !G.bubble) {
+  if (G.nextCameo <= 0 && !G.cameo && !G.ped && !G.bubble && !G.bossNow) {
     const who = PEOPLE_IDS[Math.floor(Math.random() * 4)], P = PEOPLE[who];
     G.cameo = { who, life: 7, say: who === 'martino' ? 'DRIN! Timbrato. Ora si va a casa.' : who === 'lucone' ? 'Zzz... pausa caffè... Zzz...' : who === 'tommyv' ? P.lines[Math.floor(Math.random() * 2)] : 'Zio, sono più bello di te!' };
     G.nextCameo = rnd(16, 26); G.ansia += who === 'lucone' ? 0 : 2; sfx.horn();
@@ -379,7 +386,9 @@ function updateEvents(dt) {
   G.mut -= dt;
   if (G.mut <= 0 && !G.bubble && !G.ped && !G.cameo && !G.event) {
     const r = Math.random(), set = r < 0.22 ? RAP : r < 0.6 ? MUTTER.sig : G.ansia < 35 ? MUTTER.lo : G.ansia < 70 ? MUTTER.mid : MUTTER.hi;
-    say(set[Math.floor(Math.random() * set.length)]); G.mut = Math.max(G.mut, rnd(6, 9));
+    if (G.firstSay && G.firstSay.length) { say(G.firstSay.shift()); G.mut = Math.max(G.mut, 3); }
+    else say(set[Math.floor(Math.random() * set.length)]);
+    G.mut = Math.max(G.mut, rnd(6, 9));
   }
 }
 
@@ -810,9 +819,9 @@ function drawTug() {
   ctx.fillStyle = 'rgba(255,255,255,0.14)'; rr(ctx, x0, y, w, h, 11); ctx.fill();
   ctx.fillStyle = '#3d9be9'; rr(ctx, x0, y, Math.max(h, mx - x0), h, 11); ctx.fill();
   ctx.strokeStyle = '#f2c230'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x0 + w, y - 8); ctx.lineTo(x0 + w, y + h + 8); ctx.stroke();
-  txt('GENNARO', x0 - 80, y + 11, 12, '#9fd0ff', 'left'); txt('LEO', x0 + w + 80, y + 11, 13, '#ffd24d', 'right');
+  txt('CIRO', x0 - 80, y + 11, 12, '#9fd0ff', 'left'); txt('LEO', x0 + w + 80, y + 11, 13, '#ffd24d', 'right');
   drawIcon(ctx, 'tonnonapoli', mx, y - 14 - T.kick * 40, 0.5);
-  if (T.s > 0) txt('GENNARO TIRA FORTE!', W / 2, 112, 30 + Math.sin(G.t * 30) * 2, '#ffd24d', 'center', 1, '#7a1f1f');
+  if (T.s > 0) txt('CIRO TIRA FORTE!', W / 2, 112, 30 + Math.sin(G.t * 30) * 2, '#ffd24d', 'center', 1, '#7a1f1f');
   txt(Math.max(0, Math.ceil(35 - T.t)) + 's', x0 + w / 2, y + 34, 12, '#cfe0ff', 'center');
 }
 function drawHUD() {
@@ -908,12 +917,14 @@ const profRect = i => ({ x: W / 2 - 270, y: 92 + i * 56, w: 540, h: 48 });
 function drawTitle() {
   drawSky(); drawSea(); dim(); drawPier();
   const rp = drawLeo(LX, LY); drawLineAndBobber(rp);
-  { const g = ctx.createLinearGradient(0, 40, 0, 360); g.addColorStop(0, 'rgba(8,14,40,0)'); g.addColorStop(0.25, 'rgba(8,14,40,0.5)'); g.addColorStop(0.8, 'rgba(8,14,40,0.5)'); g.addColorStop(1, 'rgba(8,14,40,0)'); ctx.fillStyle = g; ctx.fillRect(0, 40, W, 320); }
+  { const g = ctx.createLinearGradient(0, 40, 0, 380); g.addColorStop(0, 'rgba(8,14,40,0)'); g.addColorStop(0.25, 'rgba(8,14,40,0.5)'); g.addColorStop(0.85, 'rgba(8,14,40,0.5)'); g.addColorStop(1, 'rgba(8,14,40,0)'); ctx.fillStyle = g; ctx.fillRect(0, 40, W, 340); }
   const b = Math.sin(G.t * 2) * 3;
   txt('LEOPOLDO', W / 2, 138 + b, 104, '#ffd24d', 'center', 1, '#4a1a0a');
   txt('GRAN PESCA DI NATALE', W / 2, 218 + b, 34, '#fff', 'center', 1, '#4a1a0a');
-  txt('edizione regalo brutto · 2026', W / 2, 258, 18, '#ffb7a8', 'center', 1, 'rgba(0,0,0,0.5)');
-  txt('Tieni a bada l\'ansia. Pesca. Evita Martino.', W / 2, 300, 17, '#fff', 'center', 0.92, 'rgba(0,0,0,0.5)');
+  { const w = 330; ctx.fillStyle = '#c9302c'; rr(ctx, W / 2 - w / 2, 242, w, 34, 17); ctx.fill(); ctx.strokeStyle = '#ffd24d'; ctx.lineWidth = 2; ctx.stroke(); txt('EDIZIONE 2026 · REGALO BRUTTO', W / 2, 260, 18, '#fff', 'center', 1, 'rgba(0,0,0,0.35)'); }
+  txt('Leopoldo, ti sei beccato il tuo videogioco.', W / 2, 306, 19, '#fff', 'center', 1, 'rgba(0,0,0,0.6)');
+  txt('Qui ci sono i tuoi peggiori incubi,', W / 2, 334, 17, '#ffe0a8', 'center', 0.95, 'rgba(0,0,0,0.6)');
+  txt('ma anche tutte le cagate che dici.', W / 2, 358, 17, '#ffe0a8', 'center', 0.95, 'rgba(0,0,0,0.6)');
   button(BTN.title[2], profiles.current ? 'GIOCATORE: ' + profiles.current.toUpperCase() + '  ▾' : 'SCEGLI IL GIOCATORE  ▾');
   button(BTN.title[0], touchMode ? 'TOCCA PER PESCARE' : 'PESCA!', true);
   button(BTN.title[1], 'PESCADEX  ' + dexCount() + '/' + ITEMS.length);
@@ -1012,11 +1023,10 @@ function drawFinale() {
 }
 function drawPaused() { ctx.fillStyle = 'rgba(6,10,30,0.7)'; ctx.fillRect(0, 0, W, H); txt('PAUSA', W / 2, H / 2 - 10, 54, '#fff', 'center', 1, '#000'); txt(touchMode ? 'tocca per riprendere' : 'P o clic per riprendere', W / 2, H / 2 + 40, 16, '#ffd24d', 'center'); }
 
-const isPortrait = () => window.innerHeight > window.innerWidth * 1.05;
 function render() {
   ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = '#000'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.setTransform(dpr * scale, 0, 0, dpr * scale, offX * dpr, offY * dpr);
-  { const x0 = -offX / scale - 4, x1 = (canvas.width / dpr - offX) / scale + 4, y0 = -offY / scale - 4, y1 = (canvas.height / dpr - offY) / scale + 4;
+  if (rot) ctx.setTransform(0, dpr * scale, -dpr * scale, 0, (VW - offY) * dpr, offX * dpr); else ctx.setTransform(dpr * scale, 0, 0, dpr * scale, offX * dpr, offY * dpr);
+  { const x0 = -offX / scale - 4, x1 = (EW - offX) / scale + 4, y0 = -offY / scale - 4, y1 = (EH - offY) / scale + 4;
     const gs = ctx.createLinearGradient(0, y0, 0, SEA); { const pn = phaseNow(); gs.addColorStop(0, pn.sky[0]); gs.addColorStop(0.6, pn.sky[1]); gs.addColorStop(1, pn.sky[2]); } ctx.fillStyle = gs; ctx.fillRect(x0, y0, x1 - x0, SEA - y0 + 1);
     const gw = ctx.createLinearGradient(0, SEA, 0, H); gw.addColorStop(0, '#46c0cf'); gw.addColorStop(0.3, '#1f84ab'); gw.addColorStop(1, '#09264f'); ctx.fillStyle = gw; ctx.fillRect(x0, SEA, x1 - x0, y1 - SEA); }
   ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, H); ctx.clip();
@@ -1039,12 +1049,6 @@ function render() {
     if (m === 'paused') drawPaused();
   }
   ctx.restore();
-  if (isPortrait()) {
-    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = 'rgba(6,10,30,0.95)'; ctx.fillRect(0, 0, canvas.width, canvas.height);
-    const f = Math.max(16, Math.floor(canvas.width / 14));
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillStyle = '#ffd24d'; ctx.font = 'bold ' + f + 'px ' + FONT; ctx.fillText('Ruota il telefono', canvas.width / 2, canvas.height / 2 - f * 0.6);
-    ctx.fillStyle = '#fff'; ctx.font = 'bold ' + Math.floor(f * 0.55) + 'px ' + FONT; ctx.fillText('Leopoldo pesca in orizzontale', canvas.width / 2, canvas.height / 2 + f * 0.7);
-  }
 }
 
 // ───────────────────────── input ─────────────────────────
@@ -1075,14 +1079,16 @@ window.addEventListener('keydown', e => {
   else if (e.code === 'KeyC' && (G.mode === 'title' || G.mode === 'over' || (G.mode === 'play' && G.ph === 'idle'))) openDex(G.mode);
 });
 window.addEventListener('keyup', e => { if (e.code === 'Space' || e.code === 'Enter' || e.code === 'ArrowUp' || e.code === 'KeyW') up(); });
-const toWorld = e => ({ x: (e.clientX - offX) / scale, y: (e.clientY - offY) / scale });
+let fsTried = false;
+function goFull() { if (fsTried) return; fsTried = true; try { const d = document.documentElement; const p = d.requestFullscreen ? d.requestFullscreen() : d.webkitRequestFullscreen && d.webkitRequestFullscreen(); if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {} }).catch(() => {}); } catch (e) {} }
+const toWorld = e => rot ? ({ x: (e.clientY - offX) / scale, y: (VW - e.clientX - offY) / scale }) : ({ x: (e.clientX - offX) / scale, y: (e.clientY - offY) / scale });
 const inR = (p, b) => p.x >= b.x && p.x <= b.x + b.w && p.y >= b.y && p.y <= b.y + b.h;
 const inB = (p, b) => inR(p, { x: b.x - 12, y: b.y - 10, w: b.w + 24, h: b.h + 20 });
 canvas.addEventListener('contextmenu', e => e.preventDefault());
 canvas.addEventListener('pointerdown', e => {
   e.preventDefault(); audio(); startAmb();
   try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
-  if (e.pointerType === 'touch') touchMode = true;
+  if (e.pointerType === 'touch') { touchMode = true; goFull(); }
   const p = toWorld(e), m = G.mode;
   if (m === 'profiles') {
     profiles.names.slice(0, 6).forEach((n, i) => { if (inR(p, profRect(i))) { selectProfile(n); G.mode = 'title'; sfx.select(); } });
@@ -1103,7 +1109,6 @@ document.addEventListener('visibilitychange', () => { if (document.hidden && G.m
 let acc = 0, last = 0;
 function frame(now) {
   const dt = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; acc += dt; let n = 0;
-  if (isPortrait() && G.mode === 'play') { G.mode = 'paused'; holding = false; }
   while (acc >= DT && n < 5) { if (G.mode !== 'paused') update(DT); acc -= DT; n++; }
   if (n >= 5) acc = 0;
   musicTick(); render(); requestAnimationFrame(frame);
