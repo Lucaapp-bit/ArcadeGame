@@ -326,6 +326,7 @@ function dismissCard() {
   if (!done) setEvent(rollFort());
   if (done) { G.mode = 'finale'; G.finT = 0; sfx.fanfare(); }
 }
+const AIL = ['AHI, IL GINOCCHIO!', 'HO IL COVID!', 'HO LA FEBBRE!', 'COLICHE RENALI!', 'AHI, LA SPALLA!', 'MAL DI SCHIENA!'];
 const PAINS = ['ginocchio sinistro', 'ginocchio destro (per par condicio)', 'spalla', 'l\'altra spalla', 'schiena', 'gomito del pescatore', 'alluce (sospetto)', 'collo (da Tommy V)', 'orgoglio', 'fegato (da spritz milanese)'];
 const DIAG = ['Ipocondria acuta (di origine marittima)', 'Sindrome da Donati', 'Allergia a Martino, Lucone e Tommy V', 'Ginocchio cronico, pesca acuta', 'Rapper con dolori da fermo'];
 const ADV = ['Riposo assoluto. Tranne a Sanremo, dove si pesca.', 'Evitare Martino, Lucone, Tommy V, Donati e Milano.', 'Una Tachipirina 1000 per ogni telefonata di Donati.', 'Niente calcetto per 6 mesi. Per il bene del calcio.', 'Sostituire i piedi (o i ferri da stiro).', 'Prima della prossima uscita: un certificato medico, un rogito e un\'altra spalla.'];
@@ -351,6 +352,7 @@ function updateEvents(dt) {
   // ginocchio
   G.nextKnee -= dt;
   if (G.nextKnee <= 0 && ['charge', 'wait', 'bite', 'reel'].includes(G.ph)) {
+    G.ailT = Math.random() < 0.35 ? AIL[0] : AIL[1 + Math.floor(Math.random() * (AIL.length - 1))];
     G.knee = 1.5; G.nextKnee = rnd(24, 42); G.ansia += 3; sfx.ahi(); vib([70, 40, 70]); G.shake = 6;
     
   }
@@ -587,8 +589,8 @@ function drawPier() {
   for (let i = 0; i < 9; i++) { const lx = 44 + Math.sin(i * 2.1) * (18 - Math.floor(i / 3) * 5), ly = dy - 18 - i * 6.5; ctx.globalAlpha = 0.55 + 0.45 * Math.abs(Math.sin(G.t * 3 + i)); ctx.fillStyle = cols[i % 4]; ctx.beginPath(); ctx.arc(lx, ly, 2.8, 0, TAU); ctx.fill(); }
   ctx.globalAlpha = 1; ctx.fillStyle = '#ffd24d'; ctx.beginPath(); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU - Math.PI / 2, b = a + TAU / 10; ctx.lineTo(44 + Math.cos(a) * 7, dy - 136 + Math.sin(a) * 7); ctx.lineTo(44 + Math.cos(b) * 3, dy - 136 + Math.sin(b) * 3); } ctx.closePath(); ctx.fill();
   // cartello
-  ctx.fillStyle = '#6a4a2a'; ctx.fillRect(98, dy - 44, 5, 44); ctx.fillStyle = '#e8d6a8'; rr(ctx, 44, dy - 86, 114, 44, 4); ctx.fill(); ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 2; ctx.stroke();
-  txt('QUANTO CAZZO', 101, dy - 72, 10.5, '#7a1f1f', 'center'); txt('SONO', 101, dy - 61, 11, '#7a1f1f', 'center'); txt('FORTE!', 101, dy - 50, 11, '#7a1f1f', 'center');
+  ctx.fillStyle = '#6a4a2a'; ctx.fillRect(69, dy - 50, 6, 50); ctx.fillStyle = '#f0dfae'; rr(ctx, 6, dy - 118, 132, 70, 5); ctx.fill(); ctx.strokeStyle = '#6a4a2a'; ctx.lineWidth = 3; ctx.stroke();
+  txt('QUANTO CAZZO', 72, dy - 101, 15, '#7a1f1f', 'center'); txt('SONO', 72, dy - 82, 19, '#b32525', 'center'); txt('FORTE!', 72, dy - 62, 20, '#b32525', 'center');
   // lucine lungo il bordo
   ctx.strokeStyle = 'rgba(30,20,10,0.8)'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(0, dy - 4); for (let x = 0; x <= 268; x += 8) ctx.lineTo(x, dy - 4 + Math.sin(x * 0.12) * 3 + 3); ctx.stroke();
   for (let x = 6; x < 268; x += 18) { ctx.fillStyle = cols[Math.floor(x / 18) % 4]; ctx.globalAlpha = 0.5 + 0.5 * Math.abs(Math.sin(G.t * 4 + x)); ctx.beginPath(); ctx.arc(x, dy - 1 + Math.sin(x * 0.12) * 3, 2.4, 0, TAU); ctx.fill(); }
@@ -851,7 +853,7 @@ function drawHUD() {
   ctx.fillStyle = 'rgba(8,14,40,0.55)'; rr(ctx, W - 190, 10, 178, 62, 12); ctx.fill();
   txt('PESCADEX', W - 176, 26, 11, '#9fc0e8', 'left'); txt(dexCount() + ' / ' + ITEMS.length, W - 176, 50, 24, '#fff', 'left');
   txt(mmss(G.time), W - 26, 50, 16, '#cfe0ff', 'right');
-  if (G.knee > 0) { ctx.fillStyle = 'rgba(210,40,40,' + (0.18 + 0.1 * Math.sin(G.t * 30)).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); txt('AHI, IL GINOCCHIO!', W / 2, 150, 34, '#fff', 'center', 1, '#b32525'); }
+  if (G.knee > 0) { ctx.fillStyle = 'rgba(210,40,40,' + (0.18 + 0.1 * Math.sin(G.t * 30)).toFixed(3) + ')'; ctx.fillRect(0, 0, W, H); txt(G.ailT || AIL[0], W / 2, 150, 38, '#fff', 'center', 1, '#b32525'); }
   // ritardo / suggerimenti
   const T = touchMode;
   let hint = '';
