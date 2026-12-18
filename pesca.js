@@ -300,7 +300,7 @@ function loseLine(a, byPedalo, cause) {
   const bf = G.ped && G.ped.boss && G.ped.fight && !G.ped.go;
   const cz = bf ? 'boss' : byPedalo && G.ped ? G.ped.who : cause || 'reel'; G.stats.lastEnemy = byPedalo && G.ped ? PEOPLE[G.ped.who].n : G.stats.lastEnemy;
   let mt = pickL(NEG[cz].length ? NEG[cz] : NEG.reel);
-  if (save.firstMalus === 0 && cz !== 'boss') { mt = PATRIMONIALE; save.firstMalus = 1; persist(); } else if (Math.random() < 0.12) mt = PATRIMONIALE;
+  if (save.firstMalus === 0) { mt = PATRIMONIALE; save.firstMalus = 1; persist(); } else if (Math.random() < 0.12) mt = PATRIMONIALE;
   setEvent({ pos: false, t: mt, a: 5, p: -40 });
   if (!byPedalo) floater(G.bx, SEA - 20, G.lostMsg, '#ff8a7a', 18);
   if (bf) { G.ped.say = PEOPLE.boss.lose; G.ped.wait = 0; G.ped.go = true; }
