@@ -42,11 +42,12 @@ function wpick(list, wf) {
 // ───────────────────────── salvataggio ─────────────────────────
 const blankSave = () => ({ best: 0, dex: {}, runs: 0, bestCombo: 0, done: false, intro: 2, firstMalus: 1 });
 let save = blankSave(), profiles = { names: [], current: null };
-try { const p = JSON.parse(localStorage.getItem('leopoldo.profiles')); if (p && Array.isArray(p.names)) profiles = p; } catch (e) {}
+try { Object.keys(localStorage).filter(k => k.indexOf('leopoldo.') === 0 && k !== 'leopoldo.mute').forEach(k => localStorage.removeItem(k)); } catch (e) {}
+try { const p = JSON.parse(localStorage.getItem('leopoldo2.profiles')); if (p && Array.isArray(p.names)) profiles = p; } catch (e) {}
 const slug = n => n.trim().toLowerCase().replace(/[^a-z0-9àèéìòù]+/g, '-').slice(0, 24) || 'ospite';
-const skey = n => 'leopoldo.save.' + slug(n);
+const skey = n => 'leopoldo2.save.' + slug(n);
 const readSave = n => { let o = blankSave(); try { const r = JSON.parse(localStorage.getItem(skey(n))); if (r && r.dex) o = Object.assign(o, r); } catch (e) {} return o; };
-const saveProfiles = () => { try { localStorage.setItem('leopoldo.profiles', JSON.stringify(profiles)); } catch (e) {} };
+const saveProfiles = () => { try { localStorage.setItem('leopoldo2.profiles', JSON.stringify(profiles)); } catch (e) {} };
 const persist = () => { if (!profiles.current) return; try { localStorage.setItem(skey(profiles.current), JSON.stringify(save)); } catch (e) {} };
 function selectProfile(n) { profiles.current = n; save = readSave(n); saveProfiles(); }
 function createProfile(raw) {
@@ -54,7 +55,6 @@ function createProfile(raw) {
   const ex = profiles.names.find(x => slug(x) === slug(n)); const name = ex || n;
   if (!ex) {
     profiles.names.push(name);
-    if (profiles.names.length === 1) { try { const old = localStorage.getItem('leopoldo.save'); if (old && !localStorage.getItem(skey(name))) localStorage.setItem(skey(name), old); } catch (e) {} }
   }
   selectProfile(name);
   if (!ex && save.runs === 0 && !Object.keys(save.dex).length) { save.intro = 0; save.firstMalus = 0; persist(); }
