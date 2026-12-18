@@ -57,7 +57,6 @@ function createProfile(raw) {
     profiles.names.push(name);
   }
   selectProfile(name);
-  if (!ex && save.runs === 0 && !Object.keys(save.dex).length) { save.intro = 0; save.firstMalus = 0; persist(); }
   return true;
 }
 function askName() { let n = null; try { n = window.prompt('Come ti chiami, pescatore?', ''); } catch (e) {} return n && createProfile(n); }
