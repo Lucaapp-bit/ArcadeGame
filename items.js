@@ -57,6 +57,12 @@ const ITEMS = [
     t: "Una sciarpa dell'Inter, regalo di Donati. Da juventino la odi. Ma fa freddo, e la indossi." },
   { id: 'ariston', n: 'Biglietto Ariston', k: 'gag', z: [0, 2, 2], pts: 70, a: 6, d: 0.55,
     t: "Un biglietto per l'Ariston. Per Sanremo accetti tutto, anche i cantanti. Ma la schiena in platea fa male." },
+  { id: 'pesca', n: 'Pesca', k: 'gag', z: [0, 2, 2], pts: 90, a: 15, d: 0.75,
+    t: "Hai pescato Pesca, mezzo balordo col vizietto della cocaina. Tira su col naso, ti chiede un favore. Anzi due." },
+  { id: 'brillo', n: 'Brillo', k: 'gag', z: [0, 2, 2], pts: 90, a: 12, d: 0.75,
+    t: "Hai pescato Brillo! Matto che va in giro cantando in napoletano, spesso in compagnia di signorine di dubbia professione. Ti dedica una serenata. Stonata." },
+  { id: 'becca', n: 'Becca', k: 'gag', z: [0, 2, 2], pts: 90, a: 10, d: 0.75,
+    t: "Hai pescato Becca, marcio di zona che fa il modello. Posa anche con l'amo in bocca: per lui è un servizio fotografico." },
   { id: 'scorfano', n: 'Scorfano', k: 'fish', z: [0, 3, 3], pts: 95, a: -12, d: 0.65, c1: '#b8452f', c2: '#e8a58a',
     t: "Uno scorfano: brutto, spinoso e si lamenta di tutto. Ti somiglia moltissimo." },
 
@@ -253,6 +259,27 @@ function drawIcon(c, id, x, y, s) {
       const cl = ['#ff5a8a', '#ffd24d', '#ff8fe6', '#ff7a4a', '#fff'];
       [[-18, 26], [0, 34], [18, 24], [-8, 18], [10, 16]].forEach(([dx, h], i) => { const fy = 40 - h - 14; c.fillStyle = cl[i]; for (let k = 0; k < 5; k++) { const a = k / 5 * TAU; c.beginPath(); c.arc(dx + Math.cos(a) * 6, fy + Math.sin(a) * 6, 5, 0, TAU); c.fill(); } c.fillStyle = '#f2c230'; c.beginPath(); c.arc(dx, fy, 3.5, 0, TAU); c.fill(); });
       c.fillStyle = '#f6efd8'; c.beginPath(); c.moveTo(-14, 26); c.lineTo(14, 26); c.lineTo(8, 46); c.lineTo(-8, 46); c.closePath(); c.fill(); break;
+    case 'pesca':
+      c.fillStyle = '#1b1b22'; rr2(c, -26, -4, 52, 42, 8); c.fillStyle = '#34343f'; c.fillRect(-4, -4, 8, 42);
+      c.fillStyle = '#e6d2bf'; c.beginPath(); c.arc(0, -22, 19, 0, TAU); c.fill();
+      c.fillStyle = '#26211c'; c.beginPath(); c.arc(0, -29, 19, Math.PI, TAU); c.fill(); c.fillRect(-19, -31, 38, 4);
+      c.fillStyle = '#7d5a66'; c.beginPath(); c.arc(-7, -23, 5, 0, TAU); c.arc(8, -23, 5, 0, TAU); c.fill();
+      c.fillStyle = '#111'; c.fillRect(-9, -24, 4, 3); c.fillRect(6, -24, 4, 3);
+      c.fillStyle = '#fff'; c.fillRect(-3, -14, 6, 3); c.strokeStyle = '#7a1f1f'; c.lineWidth = 2; c.beginPath(); c.moveTo(-6, -8); c.lineTo(6, -8); c.stroke(); break;
+    case 'brillo':
+      c.fillStyle = '#c8442f'; rr2(c, -26, -4, 52, 42, 8); c.fillStyle = '#f2c230'; c.fillRect(-26, 12, 52, 5);
+      c.fillStyle = '#e8b894'; c.beginPath(); c.arc(0, -22, 19, 0, TAU); c.fill();
+      c.fillStyle = '#2b1d14'; for (let i = 0; i < 7; i++) { c.beginPath(); c.arc(-18 + i * 6, -37 + Math.abs(i - 3) * 2, 7, 0, TAU); c.fill(); }
+      c.fillStyle = '#111'; c.beginPath(); c.arc(-7, -25, 3.5, 0, TAU); c.arc(8, -25, 2.5, 0, TAU); c.fill();
+      c.fillStyle = '#7a1f1f'; c.beginPath(); c.ellipse(0, -11, 7, 6, 0, 0, TAU); c.fill();
+      c.fillStyle = '#2a7fd1'; c.font = 'bold 16px sans-serif'; c.fillText('♪', -34, -26); c.fillText('♫', 26, -12); break;
+    case 'becca':
+      c.fillStyle = '#f4f4f4'; rr2(c, -26, -4, 52, 42, 8); c.fillStyle = '#e8b894'; c.fillRect(-26, 6, 8, 18); c.fillRect(18, 6, 8, 18);
+      c.fillStyle = '#d8a37f'; c.beginPath(); c.arc(0, -22, 19, 0, TAU); c.fill();
+      c.fillStyle = '#141414'; c.beginPath(); c.arc(0, -30, 20, Math.PI, TAU); c.fill(); c.fillRect(-20, -32, 40, 6);
+      c.fillStyle = '#000'; rr2(c, -17, -28, 14, 9, 3); rr2(c, 3, -28, 14, 9, 3); c.fillRect(-4, -26, 8, 2);
+      c.fillStyle = '#7a1f1f'; c.fillRect(-5, -12, 10, 2.5);
+      c.fillStyle = '#ffd24d'; c.beginPath(); for (let i = 0; i < 8; i++) { const r = i % 2 ? 4 : 9, a = i / 8 * TAU; c.lineTo(30 + Math.cos(a) * r, -34 + Math.sin(a) * r); } c.closePath(); c.fill(); break;
     case 'tonnonapoli':
       fishShape(c, it.c1, it.c2, 1.1, true);
       c.fillStyle = '#f2c230'; c.beginPath(); c.moveTo(-16, -22); c.lineTo(-10, -34); c.lineTo(-4, -26); c.lineTo(2, -34); c.lineTo(8, -22); c.closePath(); c.fill(); break;

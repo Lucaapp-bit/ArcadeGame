@@ -40,7 +40,7 @@ function wpick(list, wf) {
 }
 
 // ───────────────────────── salvataggio ─────────────────────────
-const blankSave = () => ({ best: 0, dex: {}, runs: 0, bestCombo: 0, done: false, intro: 2 });
+const blankSave = () => ({ best: 0, dex: {}, runs: 0, bestCombo: 0, done: false, intro: 2, firstMalus: 1 });
 let save = blankSave(), profiles = { names: [], current: null };
 try { const p = JSON.parse(localStorage.getItem('leopoldo.profiles')); if (p && Array.isArray(p.names)) profiles = p; } catch (e) {}
 const slug = n => n.trim().toLowerCase().replace(/[^a-z0-9àèéìòù]+/g, '-').slice(0, 24) || 'ospite';
@@ -57,7 +57,7 @@ function createProfile(raw) {
     if (profiles.names.length === 1) { try { const old = localStorage.getItem('leopoldo.save'); if (old && !localStorage.getItem(skey(name))) localStorage.setItem(skey(name), old); } catch (e) {} }
   }
   selectProfile(name);
-  if (!ex && save.runs === 0 && !Object.keys(save.dex).length) { save.intro = 0; persist(); }
+  if (!ex && save.runs === 0 && !Object.keys(save.dex).length) { save.intro = 0; save.firstMalus = 0; persist(); }
   return true;
 }
 function askName() { let n = null; try { n = window.prompt('Come ti chiami, pescatore?', ''); } catch (e) {} return n && createProfile(n); }
@@ -203,6 +203,7 @@ const FORT = {
   ],
   neg: [],
 };
+const PATRIMONIALE = 'Vuoi la patrimoniale, ma saresti il primo a pagarla: casa da un milione in centro a Milano.';
 const NEG = {
   late: ['Distratto: guardavi il neo sospetto sul braccio.', 'Hai letto il gruppo: Donati parlava di Juve. Il pesce intanto è andato.', 'Mentre eri distratto, il ginocchio ha chiesto aiuto.'],
   reel: ['Il ginocchio ha ceduto sul più bello.', 'Ti si è addormentato il braccio: sospetto infarto.', 'Niente calcetto il lunedì: il ginocchio ti fa male.', 'Il tuo piede-ferro-da-stiro sbaglia il rigore.', 'Weekend lungo a Milano: paghi lo spritz 15 euro.', 'Serata con la Gordons: spesi 150 euro per una cena pacco.', 'Matrimonio Gordons in Sudafrica: ti partono 1500 euro.', 'Hai intasato la chat per l\'ennesima volta: i Gordons ti maledicono.'],
@@ -298,7 +299,9 @@ function loseLine(a, byPedalo, cause) {
   G.ansia += a; G.combo = 0; G.stats.lost++; sfx.lose(); vib(120);
   const bf = G.ped && G.ped.boss && G.ped.fight && !G.ped.go;
   const cz = bf ? 'boss' : byPedalo && G.ped ? G.ped.who : cause || 'reel'; G.stats.lastEnemy = byPedalo && G.ped ? PEOPLE[G.ped.who].n : G.stats.lastEnemy;
-  setEvent({ pos: false, t: pickL(NEG[cz].length ? NEG[cz] : NEG.reel), a: 5, p: -40 });
+  let mt = pickL(NEG[cz].length ? NEG[cz] : NEG.reel);
+  if (save.firstMalus === 0 && cz !== 'boss') { mt = PATRIMONIALE; save.firstMalus = 1; persist(); } else if (Math.random() < 0.12) mt = PATRIMONIALE;
+  setEvent({ pos: false, t: mt, a: 5, p: -40 });
   if (!byPedalo) floater(G.bx, SEA - 20, G.lostMsg, '#ff8a7a', 18);
   if (bf) { G.ped.say = PEOPLE.boss.lose; G.ped.wait = 0; G.ped.go = true; }
   else if (byPedalo && G.ped) G.ped.say = PEOPLE[G.ped.who].sorry;
