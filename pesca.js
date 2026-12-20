@@ -40,7 +40,7 @@ function wpick(list, wf) {
 }
 
 // ───────────────────────── salvataggio ─────────────────────────
-const blankSave = () => ({ best: 0, dex: {}, runs: 0, bestCombo: 0, done: false, intro: 2, firstMalus: 1 });
+const blankSave = () => ({ best: 0, dex: {}, runs: 0, bestCombo: 0, done: false, intro: 2, firstMalus: 1, greet: 1 });
 let save = blankSave(), profiles = { names: [], current: null };
 try { Object.keys(localStorage).filter(k => k.indexOf('leopoldo.') === 0 && k !== 'leopoldo.mute').forEach(k => localStorage.removeItem(k)); } catch (e) {}
 try { const p = JSON.parse(localStorage.getItem('leopoldo2.profiles')); if (p && Array.isArray(p.names)) profiles = p; } catch (e) {}
@@ -52,11 +52,12 @@ const persist = () => { if (!profiles.current) return; try { localStorage.setIte
 function selectProfile(n) { profiles.current = n; save = readSave(n); saveProfiles(); }
 function createProfile(raw) {
   const n = raw.trim().slice(0, 14); if (!n) return false;
-  const ex = profiles.names.find(x => slug(x) === slug(n)); const name = ex || n;
+  const ex = profiles.names.find(x => slug(x) === slug(n)); const name = ex || n; let newP = false;
   if (!ex) {
-    profiles.names.push(name);
+    profiles.names.push(name); newP = true;
   }
   selectProfile(name);
+  if (newP && save.runs === 0 && !Object.keys(save.dex).length) { save.greet = 0; persist(); }
   return true;
 }
 function askName() { let n = null; try { n = window.prompt('Come ti chiami, pescatore?', ''); } catch (e) {} return n && createProfile(n); }
@@ -175,9 +176,9 @@ const RAP = ['Yo! Canna in mano, ginocchio che duole: pesco a Sanremo e il resto
   'Donati, zitto, la Juve è storia: trenta scudetti, tu solo memoria.', 'Dal Barrios a Sanremo, flow da campione: il ginocchio fa male, ma ho il rogito in salone.',
   'Tommy V mi scrive: ordine e disciplina. Io rispondo: Tachipirina.', 'Sono rapper, sono pescatore: il ginocchio è il mio cuore (e il mio dolore).'];
 const MUTTER = {
-  sig: ['Quanto cazzo sono forte!', 'Bro, devi andare dallo psicologo.', 'Quanto cazzo siete fragili!', '30 scudetti sul campo!', 'Stiamo FORMANDO l\'Italia.', 'Tra 10 anni sono in Parlamento.', 'Ieri ho preso un tonno da 300 chili. Giuro.'],
-  lo: ['Che bella giornata per pescare.', 'Il mare di Sanremo mi rilassa.', 'Oggi si sta bene.', '30 scudetti sul campo!', 'Stiamo FORMANDO l\'Italia.', 'Tra 10 anni sono in Parlamento.', 'Quanto cazzo siete fragili!'],
-  mid: ['Secondo me ho la febbre.', 'Mi gira un po\' la testa.', 'Bro, devi andare dallo psicologo.', 'Quanto cazzo siete fragili!', '30 scudetti sul campo!', 'Stiamo FORMANDO l\'Italia.', 'Tra 10 anni sono in Parlamento.'],
+  sig: ['Quanto cazzo sono forte!', 'Bro, devi andare dallo psicologo.', 'Quanto cazzo siete fragili!', '30 scudetti sul campo!', 'Stiamo FORMANDO l\'Italia.', 'Tra 10 anni sono in Parlamento.', 'Voi Gordons siete dei dissociati.', 'Ieri ho preso un tonno da 300 chili. Giuro.'],
+  lo: ['Che bella giornata per pescare.', 'Il mare di Sanremo mi rilassa.', 'Oggi si sta bene.', '30 scudetti sul campo!', 'Stiamo FORMANDO l\'Italia.', 'Tra 10 anni sono in Parlamento.', 'Voi Gordons siete dei dissociati.', 'Quanto cazzo siete fragili!'],
+  mid: ['Secondo me ho la febbre.', 'Mi gira un po\' la testa.', 'Bro, devi andare dallo psicologo.', 'Quanto cazzo siete fragili!', '30 scudetti sul campo!', 'Stiamo FORMANDO l\'Italia.', 'Tra 10 anni sono in Parlamento.', 'Voi Gordons siete dei dissociati.'],
   hi: ['Sto male. Sto MOLTO male.', 'Chiamate il 118!', 'Non respiro bene. (Respiro benissimo.)', 'È la fine. Dite a mamma.'],
 };
 const PEOPLE = {
@@ -221,8 +222,8 @@ function setEvent(e) { e.life = e.max = Math.max(3.4, 1.5 + e.t.length * 0.06); 
 function startRun() {
   Object.assign(G, { mode: 'play', ph: 'idle', pt: 0, time: 0, score: 0, combo: 0, ansia: 8, tc: 0, power: 0, item: null, card: null, reel: null,
     parts: [], floats: [], ped: null, pedQ: ['tommyv'], event: null, nextPed: 12, nextKnee: rnd(15, 24), knee: 0, bubble: null, mut: rnd(5, 8), shake: 0, flash: 0, over: null, bx: LX + 100, by: SEA });
-  G.firstSay = save.intro < 2 ? ['Stiamo FORMANDO l\'Italia.', 'Quanto cazzo siete fragili!'] : [];
-  if (save.intro < 2) { G.mut = 3; }
+  G.firstSay = save.greet === 0 ? ['Voi Gordons siete dei dissociati.'] : [];
+  if (save.greet === 0) { G.mut = 3; }
   G.stats = { fish: 0, gag: 0, martino: 0, pills: 0, lost: 0, bestCombo: 0, dexNew: 0, bestFish: null, lastEnemy: null }; G.cameo = null; G.phaseMsg = null; G.warn = false; G.warnT = 0; G.bossNow = false; G.nextBoss = save.intro < 2 ? 1e9 : 55; G.tug = null; G.nextCameo = rnd(12, 18); G.phaseIdx = 0;
   save.runs++; persist(); sfx.select();
 }
@@ -394,7 +395,7 @@ function updateEvents(dt) {
   G.mut -= dt;
   if (G.mut <= 0 && !G.bubble && !G.ped && !G.cameo && !G.event) {
     const r = Math.random(), set = r < 0.22 ? RAP : r < 0.6 ? MUTTER.sig : G.ansia < 35 ? MUTTER.lo : G.ansia < 70 ? MUTTER.mid : MUTTER.hi;
-    if (G.firstSay && G.firstSay.length) { say(G.firstSay.shift()); G.mut = Math.max(G.mut, 3); }
+    if (G.firstSay && G.firstSay.length) { say(G.firstSay.shift()); G.mut = Math.max(G.mut, 3); if (save.greet === 0) { save.greet = 1; persist(); } }
     else say(set[Math.floor(Math.random() * set.length)]);
     G.mut = Math.max(G.mut, rnd(6, 9));
   }
